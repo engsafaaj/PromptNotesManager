@@ -239,6 +239,97 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-11 — Stage 2 — Completed ✅
+
+**ما تم إنجازه:**
+
+**في `PromptNotesManager.Data`:**
+- **SQLite Infrastructure**:
+  - `AppDataPaths.cs` — مسار قاعدة البيانات: `%APPDATA%\PromptNotesManager\prompt_notes.db` + ضمان وجود المجلد.
+  - `SqliteConnectionFactory.cs` (مع interface `ISqliteConnectionFactory`) — يبني connection string موحّد (`ForeignKeys=true`, `Pooling=true`, `Mode=ReadWriteCreate`) ويُنشئ `SqliteConnection` جديد عند الطلب.
+- **DatabaseInitializer** (`Migrations/`): يُنشئ الجداول الست (Categories, Prompts, Tags, PromptTags, Settings, PromptTemplates) + 4 indexes داخل transaction واحدة. متعدّد التشغيل (`IF NOT EXISTS`). يحدد Foreign Keys مع `ON DELETE CASCADE/SET NULL` المناسبة.
+- **DefaultDataSeeder** (`Seed/`): seed مرة واحدة بشرط `COUNT(*) = 0` لكل جدول. يُدخل:
+  - **8 تصنيفات**: الكل/All، المفضلة/Favorites، البرمجة/Coding، الكتابة/Writing، التصميم/Design، البحث/Research، التسويق/Marketing، الترجمة/Translation — كل واحد بـ IconKey و SortOrder.
+  - **7 قوالب**: مراجعة كود/Code Review، مقال SEO/SEO Article، إيميل/Email، صورة/Image Prompt، بحث/Research، تلخيص/Summarization، ترجمة/Translation — بمحتوى عربي وإنكليزي.
+- **Repositories** (5 ملفات تنفذ Interfaces من Stage 1):
+  - `PromptRepository` — أكثرها تعقيداً: `BaseSelect` ثابت يستخدم `LEFT JOIN` على Categories + PromptTags + Tags مع `GROUP_CONCAT` على Unit Separator (``) لتعبئة `Prompt.Category` و `Prompt.Tags` في قراءة واحدة. `SearchAsync` يبني WHERE ديناميكياً (filter + categoryId + LIKE على Title/Body + EXISTS لمطابقة Tag). `RegisterUsageAsync` يزيد UseCount ويضبط LastUsedAt. `ReplaceTagsAsync` private helper يحذف الروابط الحالية ويعيد إنشاء/ربط Tags بـ `INSERT OR IGNORE`.
+  - `CategoryRepository`، `TagRepository` (مع `GetOrCreateAsync` يستخدم `COLLATE NOCASE`)، `SettingsRepository` (`UPSERT` عبر `ON CONFLICT DO UPDATE`)، `PromptTemplateRepository` (للقراءة فقط).
+- **`ServiceCollectionExtensions.AddPromptNotesData()`** — extension method يُسجّل الحزمة كاملة كـ Singletons (`ISqliteConnectionFactory`, `DatabaseInitializer`, `DefaultDataSeeder`, 5 repositories).
+
+**في `PromptNotesManager.App`:**
+- **App.xaml.cs**: استدعى `AddPromptNotesData()`، عدّل `OnStartup` إلى `async void`، يشغّل `EnsureCreatedAsync` ثم `SeedAsync` ثم smoke-test.
+- **`EmitSmokeTestAsync()`**: اختبار CRUD round-trip كامل (Add → Get → Update → SetFavorite/Pin → RegisterUsage → Search → SoftDelete) يكتب نتيجة OK/FAIL إلى `%APPDATA%\PromptNotesManager\prompt_notes.smoke.log`. يُحذف في Stage 4 بعد أن يستهلك الـ UI نفس المسارات.
+
+**حزم NuGet جديدة:**
+- `Microsoft.Data.Sqlite` 8.0.10 (في `PromptNotesManager.Data`)
+- `Microsoft.Extensions.DependencyInjection.Abstractions` 8.0.2 (في `PromptNotesManager.Data` لـ `ServiceCollectionExtensions`)
+
+**الملفات المنشأة (10 جديدة):**
+
+```
+PromptNotesManager.Data/
+├── SQLite/
+│   ├── AppDataPaths.cs
+│   └── SqliteConnectionFactory.cs
+├── Migrations/
+│   └── DatabaseInitializer.cs
+├── Seed/
+│   └── DefaultDataSeeder.cs
+├── Repositories/
+│   ├── SettingsRepository.cs
+│   ├── CategoryRepository.cs
+│   ├── TagRepository.cs
+│   ├── PromptTemplateRepository.cs
+│   └── PromptRepository.cs
+└── ServiceCollectionExtensions.cs
+```
+
+**الملفات المعدَّلة:**
+- `PromptNotesManager.Data/PromptNotesManager.Data.csproj` — أضيفت حزمتا NuGet.
+- `PromptNotesManager.App/App.xaml.cs` — استبدِل ببناء كامل: تسجيل Data + تنفيذ Init/Seed + smoke-test.
+- `agent.md` — تم تحديث D-010 وإضافة قيد Stage 2.
+
+**الملفات المحذوفة:**
+- `.gitkeep` من المجلدات الأربع في `PromptNotesManager.Data` (SQLite, Migrations, Seed, Repositories).
+
+**نتيجة Smoke-Test (`%APPDATA%\PromptNotesManager\prompt_notes.smoke.log`):**
+
+```
+=== Stage 2 smoke-test @ 2026-05-11T... ===
+result: OK
+
+DB path        : C:\Users\safaj\AppData\Roaming\PromptNotesManager\prompt_notes.db
+Categories     : 8
+Templates      : 7
+Add prompt     : id=1
+Get prompt     : title='[smoke] CRUD round-trip', tags=[smoke,stage2], color=green
+Update prompt  : title='[smoke] CRUD round-trip (updated)', fav=True, pin=True, use=1
+Search 'smoke' : 1 hit(s)
+Soft-delete    : visible after delete = 0 (expected 0)
+```
+
+**كيفية الفحص اليدوي:**
+1. احذف قاعدة البيانات القديمة (لاختبار First-Run):
+   ```powershell
+   Remove-Item "$env:APPDATA\PromptNotesManager\prompt_notes.db" -ErrorAction SilentlyContinue
+   ```
+2. `dotnet build .\PromptNotesManager.slnx -c Debug` — يجب أن ينجح بـ 0 warnings / 0 errors.
+3. شغّل التطبيق: `dotnet run --project .\PromptNotesManager.App` أو من Visual Studio. النافذة الفارغة تظهر، وفي الخلفية يحدث Init + Seed + Smoke-test.
+4. أغلق التطبيق وافتح:
+   - `%APPDATA%\PromptNotesManager\prompt_notes.db` (موجود، ~60 KB).
+   - `%APPDATA%\PromptNotesManager\prompt_notes.smoke.log` — يجب أن يبدأ بـ `result: OK` ويُظهر النتائج أعلاه.
+5. (اختياري) افتح ملف `.db` في DB Browser for SQLite للتحقق البصري من الجداول والبيانات.
+
+**ملاحظات:**
+- **Smoke-test ملوّث Prompts قليلاً**: عند كل تشغيل يُضاف برومبت `[smoke] CRUD round-trip` ويُسوفت-ديليت في نفس المرة. UseCount لقاعدة البيانات سيتراكم. لا أثر على Stage 4 لأن `IsDeleted=1` يستثنيها من الواجهات.
+- **OnStartup أصبح `async void`**: قياسي في WPF، وعمليات DB تجري بعد `base.OnStartup(e)` فلا تُؤخّر فتح النافذة.
+- **Foreign Keys مُفعَّلة**: `ON DELETE CASCADE` لـ PromptTags، و `ON DELETE SET NULL` لـ Prompts.CategoryId — تحمي من البيانات اليتيمة عند الحذف الفيزيائي المستقبلي.
+- **GROUP_CONCAT delimiter**: `` (Unit Separator) — لا يظهر في إدخال المستخدم.
+
+**المرحلة التالية:** Stage 3 — Localization (موارد AR/EN، تبديل FlowDirection، حفظ اللغة في Settings، تطبيق خط Tajawal المضمَّن).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -252,7 +343,7 @@ PromptNotesManager.App/
 - **D-007**: **Soft delete** عبر `IsDeleted = 1` بدلاً من الحذف الفيزيائي — لإتاحة استرجاع أو نسخ احتياطي. (Stage 2/5)
 - **D-008**: **بدون Tokens داخل الكود**. النشر إلى GitHub Releases عبر `gh` CLI أو Git Credential Manager الموجود في جهاز المطور. (Stage 10)
 - **D-009**: **Dependency Injection خفيف** عبر `Microsoft.Extensions.DependencyInjection` (يُقرر نهائياً في Stage 1).
-- **D-010**: **حزمة SQLite**: القرار النهائي مؤجَّل لـ Stage 2. المرشحون: `Microsoft.Data.Sqlite` (الأبسط والأكثر صيانة) أو `sqlite-net-pcl`.
+- **D-010**: **حزمة SQLite = `Microsoft.Data.Sqlite` 8.0.10** ✅ (مُعتمد في Stage 2). الأسباب: ADO.NET API قياسي، صيانة فعّالة من Microsoft، يدعم Foreign Keys + Pooling natively، ولا يحتاج source generators. (سُجِّلت أيضاً `Microsoft.Extensions.DependencyInjection.Abstractions` 8.0.2 كتبعية لأن `Data` يعرّف `ServiceCollectionExtensions`.)
 
 ### Stage 1 Decisions (2026-05-11)
 
@@ -262,6 +353,14 @@ PromptNotesManager.App/
 - **D-014**: **جميع Repository interfaces async + CancellationToken** منذ البداية — لتفادي إعادة كتابة التواقيع عند إضافة عمليات طويلة (import/export/backup) في Stage 7.
 - **D-015**: **`Prompt.Tags` و `Prompt.Category` خصائص ملاحية** على الـ POCO — repositoryالـ SQLite في Stage 2 سيُعبّئها بـ JOIN واحدة بدل استدعاءات منفصلة.
 - **D-016**: **`ThemeService` و `LocalizationService` يقبلان `ISettingsRepository?` اختيارياً** (nullable). السبب: لا يوجد تنفيذ لـ ISettingsRepository بعد (Stage 2)، فالخدمات تعمل بدون persistence حالياً ثم تُحقن تلقائياً بعد ظهور الـ repo.
+
+### Stage 2 Decisions (2026-05-11)
+
+- **D-017**: **مسار DB ثابت**: `%APPDATA%\PromptNotesManager\prompt_notes.db` (Roaming) — يتنقل مع ملف تعريف المستخدم على شبكات Active Directory. غير Local لتجنّب فقدان البرومبتات عند تغيير الجهاز.
+- **D-018**: **Connection لكل عملية بدل Connection طويل العمر** — كل repository يستدعي `_factory.Create()` لكل عملية ويفتحها ضمن `await using`. مع تفعيل Pooling في الـ connection string، الأداء عملياً غير متأثر، والشفرة أكثر أمناً تجاه الـ thread-safety والـ disposal.
+- **D-019**: **GROUP_CONCAT + Unit Separator (``)** للحصول على Tags ضمن استعلام البرومبتات الواحد بدل round-trip ثانٍ. الـ delimiter غير قابل للإدخال من المستخدم (control character)، فلا تعارض.
+- **D-020**: **`ReplaceTagsAsync` يحذف ثم يعيد الإدراج** (بدل diff). أبسط، صحيح دائماً، والبيانات بأحجام صغيرة (عشرات الـ tags لكل prompt كحد أقصى).
+- **D-021**: **Smoke-test يكتب ملف log في AppData بدل التعليق في الـ UI** — يُتيح فحصاً بشرياً للـ CRUD round-trip دون لمس الواجهة. سيُحذف الكود في Stage 4 عند توفّر UI حقيقي يستهلك نفس الـ repositories.
 
 ---
 

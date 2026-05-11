@@ -157,6 +157,88 @@
 
 ---
 
+### 2026-05-11 — Stage 1 — Completed ✅
+
+**ما تم إنجازه:**
+
+**في `PromptNotesManager.Core`:**
+- **Models** (6 ملفات تطابق سكيما SQLite في Stage 2): `Prompt`, `Category`, `Tag`, `PromptTag`, `AppSetting`, `PromptTemplate`. كلها `sealed class` بـ properties فقط (POCOs نقية بلا منطق). `Prompt` يحوي خصائص ملاحية (`Tags`, `Category`) لإثرائها من الـ Repository.
+- **Enums**: `NoteColor` + Extensions (Yellow/Green/Purple/Blue/Pink/Orange مع تحويل `ToKey/FromKey`)، `AppTheme` (Light/Dark)، `AppLanguage` + Extensions (Arabic/English مع `ToCultureCode/FromCultureCode`)، `PromptFilterMode` (All/Pinned/Favorite/Tag/RecentlyUsed).
+- **Interfaces** (5 Repository + 3 Service):
+  - Repository: `IPromptRepository` (GetAll/GetById/Search/Add/Update/SoftDelete/SetFavorite/SetPinned/RegisterUsage)، `ICategoryRepository`، `ITagRepository`، `ISettingsRepository`، `IPromptTemplateRepository`. كلها async + `CancellationToken`.
+  - Services: `INavigationService` (CurrentView + Navigate/Back + CurrentViewChanged event)، `IThemeService` (CurrentTheme + SetTheme + ThemeChanged)، `ILocalizationService` (CurrentLanguage + IsRightToLeft + SetLanguage + Get + LanguageChanged).
+- **Helpers**: `AppClock` (UtcNow + ISO 8601 round-trip parse).
+
+**في `PromptNotesManager.App`:**
+- **ViewModels MVVM infrastructure**:
+  - `ObservableObject` — `INotifyPropertyChanged` مع `SetProperty<T>` و `OnPropertyChanged([CallerMemberName])`.
+  - `ViewModelBase` — يرث `ObservableObject`، يضيف `IsBusy`/`Title`/`InitializeAsync(parameter)`.
+  - `RelayCommand` و `RelayCommand<T>` — `ICommand` متزامن مع `RaiseCanExecuteChanged()`.
+  - `AsyncRelayCommand` — `ICommand` غير متزامن مع منع التنفيذ المتزامن.
+- **Service skeletons**:
+  - `NavigationService` — Stack-based history، `NavigateTo<TViewModel>` يستخدم `IServiceProvider` لحل الـ VM، يستدعي `InitializeAsync` تلقائياً.
+  - `ThemeService` — يحمل ويحفظ في `ISettingsRepository` (اختياري حالياً، يصبح مطلوباً بعد Stage 2).
+  - `LocalizationService` — مشابه؛ `Get(key)` حالياً يُعيد المفتاح حرفياً، Stage 3 يربطه بـ ResX/Resource Dictionaries.
+- **DI bootstrap**: `App.xaml.cs` يبني `ServiceCollection`، يسجّل الخدمات الثلاث كـ Singletons، ويعرض `App.Services` كـ static accessor.
+- **حزمة NuGet**: أُضيفت `Microsoft.Extensions.DependencyInjection 8.0.1` إلى `PromptNotesManager.App.csproj`.
+
+**الملفات المنشأة (24 جديدة):**
+
+```
+PromptNotesManager.Core/
+├── Models/
+│   ├── Prompt.cs
+│   ├── Category.cs
+│   ├── Tag.cs
+│   ├── PromptTag.cs
+│   ├── AppSetting.cs
+│   └── PromptTemplate.cs
+├── Enums/
+│   ├── NoteColor.cs
+│   ├── AppTheme.cs
+│   ├── AppLanguage.cs
+│   └── PromptFilterMode.cs
+├── Interfaces/
+│   ├── IPromptRepository.cs
+│   ├── ICategoryRepository.cs
+│   ├── ITagRepository.cs
+│   ├── ISettingsRepository.cs
+│   ├── IPromptTemplateRepository.cs
+│   ├── INavigationService.cs
+│   ├── IThemeService.cs
+│   └── ILocalizationService.cs
+└── Helpers/
+    └── AppClock.cs
+
+PromptNotesManager.App/
+├── ViewModels/
+│   ├── ObservableObject.cs
+│   ├── ViewModelBase.cs
+│   ├── RelayCommand.cs
+│   └── AsyncRelayCommand.cs
+└── Services/
+    ├── NavigationService.cs
+    ├── ThemeService.cs
+    └── LocalizationService.cs
+```
+
+**الملفات المعدَّلة:**
+- `PromptNotesManager.App/PromptNotesManager.App.csproj` — أضيف `<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />`.
+- `PromptNotesManager.App/App.xaml.cs` — DI bootstrap في `OnStartup`، static `Services` property.
+
+**الملفات المحذوفة:**
+- `.gitkeep` من المجلدات التي تحتوي ملفات الآن: Core/Models, Core/Enums, Core/Interfaces, Core/Helpers, App/ViewModels, App/Services (6 ملفات).
+
+**كيفية الفحص اليدوي:**
+1. `dotnet build .\PromptNotesManager.slnx -c Debug` — يجب أن ينجح بـ **0 warnings, 0 errors** (تم التحقق ✅).
+2. `dotnet run --project .\PromptNotesManager.App` — يجب أن تُفتح نافذة `MainWindow` الافتراضية الفارغة كما في Stage 0 (DI يُبنى لكنه لا يُستخدم بصرياً بعد).
+3. افحص بصرياً ملفات `Core` و `App/ViewModels` و `App/Services` للتأكد من تطابقها مع الشجرة أعلاه.
+4. في `App.xaml.cs` يجب رؤية `IServiceProvider Services` كـ static.
+
+**المرحلة التالية:** Stage 2 — SQLite Database (DatabaseInitializer، الجداول الست، Repositories تحت `PromptNotesManager.Data`، Seed للتصنيفات والقوالب).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -171,6 +253,15 @@
 - **D-008**: **بدون Tokens داخل الكود**. النشر إلى GitHub Releases عبر `gh` CLI أو Git Credential Manager الموجود في جهاز المطور. (Stage 10)
 - **D-009**: **Dependency Injection خفيف** عبر `Microsoft.Extensions.DependencyInjection` (يُقرر نهائياً في Stage 1).
 - **D-010**: **حزمة SQLite**: القرار النهائي مؤجَّل لـ Stage 2. المرشحون: `Microsoft.Data.Sqlite` (الأبسط والأكثر صيانة) أو `sqlite-net-pcl`.
+
+### Stage 1 Decisions (2026-05-11)
+
+- **D-011**: **MVVM يدوي بدون CommunityToolkit.Mvvm** — نستخدم `ObservableObject` + `RelayCommand` مكتوبة يدوياً (≈100 سطر إجمالاً) بدل CommunityToolkit. السبب: تبسيط المشروع، تقليل التبعيات، تجنّب source generators التي قد تتعارض مع .NET 10 SDK + WPF (راجع K-002). إن احتجنا لاحقاً `[ObservableProperty]` نضيف الحزمة في مرحلة Polish (Stage 8).
+- **D-012**: **DI Container = `Microsoft.Extensions.DependencyInjection` 8.0.1**. تأكيد لـ D-009. يُبنى ويُعرَض كـ `App.Services` static لتمكين أي مكان من الحصول على خدمة (يُفضَّل لاحقاً constructor injection فقط).
+- **D-013**: **`namespace = PromptNotesManager.ViewModels` و `PromptNotesManager.Services`** داخل مشروع App بدل `PromptNotesManager.App.ViewModels`. السبب: `<RootNamespace>` ضُبط على `PromptNotesManager`، فالـ namespace يأخذ شكل `PromptNotesManager.<folder>` تلقائياً ويصبح اسم الـ assembly (`PromptNotesManager.App`) مستقلاً عن namespaces الكود.
+- **D-014**: **جميع Repository interfaces async + CancellationToken** منذ البداية — لتفادي إعادة كتابة التواقيع عند إضافة عمليات طويلة (import/export/backup) في Stage 7.
+- **D-015**: **`Prompt.Tags` و `Prompt.Category` خصائص ملاحية** على الـ POCO — repositoryالـ SQLite في Stage 2 سيُعبّئها بـ JOIN واحدة بدل استدعاءات منفصلة.
+- **D-016**: **`ThemeService` و `LocalizationService` يقبلان `ISettingsRepository?` اختيارياً** (nullable). السبب: لا يوجد تنفيذ لـ ISettingsRepository بعد (Stage 2)، فالخدمات تعمل بدون persistence حالياً ثم تُحقن تلقائياً بعد ظهور الـ repo.
 
 ---
 

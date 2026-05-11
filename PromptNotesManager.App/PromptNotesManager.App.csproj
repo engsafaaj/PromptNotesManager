@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\PromptNotesManager.Core\PromptNotesManager.Core.csproj" />
     <ProjectReference Include="..\PromptNotesManager.Data\PromptNotesManager.Data.csproj" />
   </ItemGroup>

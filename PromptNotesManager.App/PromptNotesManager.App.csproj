@@ -14,6 +14,16 @@
 
   <ItemGroup>
     <Resource Include="Assets\Logo.png" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-ExtraLight.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-Light.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-Regular.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-Medium.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-Bold.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-ExtraBold.ttf" />
+    <Resource Include="Assets\Fonts\Tajawal\Tajawal-Black.ttf" />
+    <None Include="Assets\Fonts\Tajawal\OFL.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- App shell -->
+    <sys:String x:Key="App.Title">Prompt Notes</sys:String>
+    <sys:String x:Key="App.Tagline">Your prompts, organized and close at hand</sys:String>
+
+    <!-- Common actions -->
+    <sys:String x:Key="Common.Save">Save</sys:String>
+    <sys:String x:Key="Common.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Common.Delete">Delete</sys:String>
+    <sys:String x:Key="Common.Edit">Edit</sys:String>
+    <sys:String x:Key="Common.Add">Add</sys:String>
+    <sys:String x:Key="Common.Copy">Copy</sys:String>
+    <sys:String x:Key="Common.Search">Search</sys:String>
+    <sys:String x:Key="Common.Back">Back</sys:String>
+    <sys:String x:Key="Common.Settings">Settings</sys:String>
+    <sys:String x:Key="Common.Confirm">Confirm</sys:String>
+    <sys:String x:Key="Common.Discard">Discard changes</sys:String>
+
+    <!-- Main list -->
+    <sys:String x:Key="Main.SearchPlaceholder">Search prompts...</sys:String>
+    <sys:String x:Key="Main.NewPromptTooltip">New prompt</sys:String>
+
+    <!-- Category chips -->
+    <sys:String x:Key="Category.All">All</sys:String>
+    <sys:String x:Key="Category.Favorites">Favorites</sys:String>
+    <sys:String x:Key="Category.Coding">Coding</sys:String>
+    <sys:String x:Key="Category.Writing">Writing</sys:String>
+    <sys:String x:Key="Category.Design">Design</sys:String>
+    <sys:String x:Key="Category.Research">Research</sys:String>
+    <sys:String x:Key="Category.Marketing">Marketing</sys:String>
+    <sys:String x:Key="Category.Translation">Translation</sys:String>
+
+    <!-- Prompt editor -->
+    <sys:String x:Key="Editor.AddTitle">New Prompt</sys:String>
+    <sys:String x:Key="Editor.EditTitle">Edit Prompt</sys:String>
+    <sys:String x:Key="Editor.PromptTitle">Prompt title</sys:String>
+    <sys:String x:Key="Editor.PromptTitlePlaceholder">Enter the prompt title</sys:String>
+    <sys:String x:Key="Editor.Category">Category</sys:String>
+    <sys:String x:Key="Editor.CategoryPlaceholder">Choose a category</sys:String>
+    <sys:String x:Key="Editor.Tags">Tags</sys:String>
+    <sys:String x:Key="Editor.TagsPlaceholder">Add comma-separated tags, e.g. writing, marketing</sys:String>
+    <sys:String x:Key="Editor.Body">Prompt body</sys:String>
+    <sys:String x:Key="Editor.BodyPlaceholder">Write your prompt here...</sys:String>
+    <sys:String x:Key="Editor.NoteColor">Note color</sys:String>
+    <sys:String x:Key="Editor.QuickStart">Quick start</sys:String>
+    <sys:String x:Key="Editor.SaveButton">Save prompt</sys:String>
+    <sys:String x:Key="Editor.UpdateButton">Update prompt</sys:String>
+    <sys:String x:Key="Editor.Favorite">Favorite</sys:String>
+    <sys:String x:Key="Editor.PinToTop">Pin to top</sys:String>
+
+    <!-- Prompt details -->
+    <sys:String x:Key="Details.CopyPrompt">Copy prompt</sys:String>
+    <sys:String x:Key="Details.CreatedAt">Created</sys:String>
+    <sys:String x:Key="Details.UpdatedAt">Updated</sys:String>
+    <sys:String x:Key="Details.LastUsedAt">Last used</sys:String>
+    <sys:String x:Key="Details.UseCount">Use count</sys:String>
+    <sys:String x:Key="Details.DeleteConfirmTitle">Delete prompt</sys:String>
+    <sys:String x:Key="Details.DeleteConfirmBody">Are you sure you want to delete this prompt? You can restore it from a backup.</sys:String>
+
+    <!-- Search and filter -->
+    <sys:String x:Key="Search.Title">Search &amp; Filter</sys:String>
+    <sys:String x:Key="Search.Placeholder">Search title, body, and tags...</sys:String>
+    <sys:String x:Key="Search.Filter.All">All</sys:String>
+    <sys:String x:Key="Search.Filter.Pinned">Pinned</sys:String>
+    <sys:String x:Key="Search.Filter.Favorite">Favorite</sys:String>
+    <sys:String x:Key="Search.Filter.Tags">Tags</sys:String>
+    <sys:String x:Key="Search.Filter.RecentlyUsed">Recently used</sys:String>
+    <sys:String x:Key="Search.ResultsCount">Results: {0}</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Settings.Title">Settings</sys:String>
+    <sys:String x:Key="Settings.Appearance">Appearance</sys:String>
+    <sys:String x:Key="Settings.Theme.Light">Light mode</sys:String>
+    <sys:String x:Key="Settings.Theme.Dark">Dark mode</sys:String>
+    <sys:String x:Key="Settings.Theme.AccentColor">Accent color</sys:String>
+    <sys:String x:Key="Settings.Language">Language</sys:String>
+    <sys:String x:Key="Settings.Language.Arabic">العربية</sys:String>
+    <sys:String x:Key="Settings.Language.English">English</sys:String>
+    <sys:String x:Key="Settings.Data">Data</sys:String>
+    <sys:String x:Key="Settings.Data.Export">Export prompts to JSON</sys:String>
+    <sys:String x:Key="Settings.Data.Import">Import prompts from JSON</sys:String>
+    <sys:String x:Key="Settings.Data.Backup">Backup database</sys:String>
+    <sys:String x:Key="Settings.Behavior">Behavior</sys:String>
+    <sys:String x:Key="Settings.Behavior.StartWithWindows">Start with Windows</sys:String>
+    <sys:String x:Key="Settings.Behavior.AlwaysOnTop">Always on top</sys:String>
+    <sys:String x:Key="Settings.Behavior.MinimizeToTray">Minimize to system tray</sys:String>
+    <sys:String x:Key="Settings.About">About</sys:String>
+    <sys:String x:Key="Settings.About.Name">App name</sys:String>
+    <sys:String x:Key="Settings.About.Version">Version</sys:String>
+    <sys:String x:Key="Settings.About.DatabasePath">Database path</sys:String>
+
+    <!-- Empty state -->
+    <sys:String x:Key="EmptyState.Title">No prompts yet</sys:String>
+    <sys:String x:Key="EmptyState.Subtitle">Create your first prompt and start organizing your AI workflow.</sys:String>
+    <sys:String x:Key="EmptyState.Cta">Add prompt</sys:String>
+
+    <!-- Toast -->
+    <sys:String x:Key="Toast.Copied">Prompt copied to clipboard</sys:String>
+
+    <!-- Quick-start template button labels -->
+    <sys:String x:Key="QuickStart.Text">Text</sys:String>
+    <sys:String x:Key="QuickStart.Image">Image</sys:String>
+    <sys:String x:Key="QuickStart.Code">Code</sys:String>
+    <sys:String x:Key="QuickStart.Seo">SEO</sys:String>
+    <sys:String x:Key="QuickStart.Email">Email</sys:String>
+
+</ResourceDictionary>

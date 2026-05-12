@@ -330,6 +330,107 @@ Soft-delete    : visible after delete = 0 (expected 0)
 
 ---
 
+### 2026-05-12 — Stage 3 — Completed ✅
+
+**ما تم إنجازه:**
+
+**الخط Tajawal (مضمَّن):**
+- تنزيل **7 أوزان TTF** من المستودع الرسمي لـ Google Fonts (`google/fonts` على GitHub، ترخيص OFL): ExtraLight, Light, Regular, Medium, Bold, ExtraBold, Black + ملف الترخيص `OFL.txt`.
+- المسار: `PromptNotesManager.App/Assets/Fonts/Tajawal/`.
+- تسجيل كل ملفات الـ TTF كـ `<Resource>` داخل `PromptNotesManager.App.csproj` ليُدمج محتواها داخل الـ assembly (لا يعتمد على تثبيت Windows).
+- `OFL.txt` يُنسخ كملف `<None>` مع `CopyToOutputDirectory=PreserveNewest` ليظهر بجانب الـ exe كمرجع قانوني.
+- مرجع XAML: `<FontFamily x:Key="AppFontFamily">pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal</FontFamily>` داخل `App.xaml`. اسم العائلة `Tajawal` يأتي من بيانات الـ TTF نفسها وليس من اسم الملف.
+
+**ResourceDictionaries:**
+- `PromptNotesManager.App/Localization/Strings.ar.xaml` (66 مفتاحاً).
+- `PromptNotesManager.App/Localization/Strings.en.xaml` (66 مفتاحاً، نفس الـ keys).
+- التغطية: App shell، Common actions، Main list، Category chips، Editor، Details، Search/Filter، Settings، Empty state، Toast، Quick-start templates. كل النصوص العربية في XAML بصيغة UTF-8 وموجَّهة RTL طبيعياً.
+
+**LocalizationService (تنفيذ حقيقي):**
+- `SetLanguage(AppLanguage)`:
+  - يُزيل القاموس المدمج السابق من `Application.Resources.MergedDictionaries`.
+  - يُدمج القاموس الجديد (`pack://application:,,,/Localization/Strings.ar.xaml` أو `Strings.en.xaml`).
+  - يُحدّث `FlowDirection` على كل نوافذ التطبيق (`RightToLeft` للعربية، `LeftToRight` للإنكليزية).
+  - يُطلق حدث `LanguageChanged`.
+  - يحفظ الاختيار في `Settings.language` (fire-and-forget).
+- `LoadAsync()`: يقرأ `Settings.language` من DB ويطبّق اللغة المحفوظة (افتراضياً Arabic إذا لم يُعدّل أحد).
+- `Get(key)`: يقرأ القيمة من القاموس النشط، ومع fallback إلى `Application.Resources` ثم إلى الـ key نفسه إن لم يُوجد.
+- ينفّذ Marshal إلى Dispatcher تلقائياً عند الحاجة (الـ Load يُستدعى أحياناً من خيط غير الـ UI).
+
+**App.xaml.cs (تحديث):**
+- ترتيب startup الجديد:
+  1. `BuildServiceProvider` (نفس Stage 2).
+  2. `EnsureDatabaseAsync` — Init + Seed (بدون smoke-test).
+  3. `ApplyUserPreferencesAsync` — يُحمّل theme + language من Settings ويطبّق RTL/LTR.
+  4. `EmitSmokeTestAsync` — تنفيذ CRUD round-trip + Localization round-trip (سيُحذف في Stage 4).
+- smoke-test يشمل الآن قسماً جديداً: تبديل اللغة AR ↔ EN، طباعة قيمة `App.Title` و `Settings.Title` بكل لغة، التحقق من عدد typefaces لخط Tajawal.
+
+**الملفات المنشأة (10 جديدة):**
+
+```
+PromptNotesManager.App/Localization/
+├── Strings.ar.xaml          (66 string entries)
+└── Strings.en.xaml          (66 string entries)
+
+PromptNotesManager.App/Assets/Fonts/Tajawal/
+├── Tajawal-ExtraLight.ttf   (55,784 bytes)
+├── Tajawal-Light.ttf        (61,864 bytes)
+├── Tajawal-Regular.ttf      (60,364 bytes)
+├── Tajawal-Medium.ttf       (62,280 bytes)
+├── Tajawal-Bold.ttf         (59,988 bytes)
+├── Tajawal-ExtraBold.ttf    (59,648 bytes)
+├── Tajawal-Black.ttf        (59,028 bytes)
+└── OFL.txt                  (4,464 bytes)
+```
+
+**الملفات المعدَّلة:**
+- `PromptNotesManager.App/PromptNotesManager.App.csproj` — أضيفت 7 `<Resource>` لـ TTF + `<None CopyToOutputDirectory>` لـ `OFL.txt`.
+- `PromptNotesManager.App/App.xaml` — `AppFontFamily` كـ resource عالمي.
+- `PromptNotesManager.App/Services/LocalizationService.cs` — استبدال كامل من stub إلى تنفيذ حقيقي (~80 سطر).
+- `PromptNotesManager.App/App.xaml.cs` — `ApplyUserPreferencesAsync`، تنظيم startup، إضافة Localization round-trip في smoke-test.
+- `agent.md` — Progress Log + Decisions جديدة.
+
+**الملفات المحذوفة:**
+- `PromptNotesManager.App/Localization/.gitkeep`
+- `PromptNotesManager.App/Assets/Fonts/.gitkeep`
+
+**نتيجة Smoke-Test الجديدة:**
+
+```
+=== Smoke-test @ 2026-05-12T10:43:16 ===
+result: OK
+
+DB path        : C:\Users\safaj\AppData\Roaming\PromptNotesManager\prompt_notes.db
+Categories     : 8
+Templates      : 7
+... (CRUD checks pass) ...
+
+--- Stage 3: localization ---
+Initial       : lang=Arabic, rtl=True, App.Title='مدير البرومبتات'
+AR set        : lang=Arabic, rtl=True, App.Title='مدير البرومبتات', Settings.Title='الإعدادات'
+EN set        : lang=English, rtl=False, App.Title='Prompt Notes', Settings.Title='Settings'
+Tajawal font  : source='pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal', typefaces=14
+```
+
+**كيفية الفحص اليدوي:**
+1. `dotnet build .\PromptNotesManager.slnx -c Debug` — يجب أن ينجح بـ 0 warnings / 0 errors.
+2. شغّل التطبيق، أغلقه، ثم افحص `%APPDATA%\PromptNotesManager\prompt_notes.smoke.log` — يجب أن يحتوي قسم `Stage 3: localization` ويُظهر:
+   - Initial: lang=Arabic, RTL=True مع عنوان عربي صحيح (يقرأ بالعربية في أي محرر UTF-8).
+   - AR set/EN set: تتغير اللغة وعنوان `App.Title` يبدّل بين "مدير البرومبتات" و "Prompt Notes".
+   - Tajawal font: `typefaces=14` (7 أوزان × 2 styles).
+3. افحص `%APPDATA%\PromptNotesManager\prompt_notes.db` بـ DB Browser → جدول `Settings`، يجب أن يحتوي صفاً `language` بقيمة `ar` (أو `en` بعد التبديل).
+4. (اختياري) افتح أي ملف TTF من `bin\Debug\net8.0-windows\Assets\Fonts\Tajawal\` — يجب أن يكون موجوداً ضمن مخرجات البناء.
+
+**ملاحظات:**
+- **AUTOINCREMENT يتراكم** عبر تشغيلات smoke-test — معروف، يختفي تلقائياً عند حذف smoke-test في Stage 4.
+- **UI لم يُربط بعد** بـ Resource Dictionary — `MainWindow.xaml` لم يُعدَّل في هذه المرحلة (لا يزال هيكلاً افتراضياً). كل البنية التحتية جاهزة لـ Stage 4 ليستهلكها عبر `{DynamicResource App.Title}` و `FontFamily="{DynamicResource AppFontFamily}"`.
+- **PowerShell `Get-Content`** يعرض النصوص العربية كـ mojibake بسبب codepage 1252 الافتراضي. ملف الـ log سليم UTF-8 — يُقرأ بـ `[System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)` أو في أي محرر يدعم UTF-8.
+- **dialect**: استُخدم `ar` (وليس `ar-IQ` أو `ar-EG`) لأن المحتوى فصيح ومحايد لهجياً.
+
+**المرحلة التالية:** Stage 4 — Main UI Shell (نافذة بحجم الهاتف 420×780، Themes/Styles، MainView مع Category chips + Search box + Empty state، حذف smoke-test بعد ربط الواجهة).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -361,6 +462,15 @@ Soft-delete    : visible after delete = 0 (expected 0)
 - **D-019**: **GROUP_CONCAT + Unit Separator (``)** للحصول على Tags ضمن استعلام البرومبتات الواحد بدل round-trip ثانٍ. الـ delimiter غير قابل للإدخال من المستخدم (control character)، فلا تعارض.
 - **D-020**: **`ReplaceTagsAsync` يحذف ثم يعيد الإدراج** (بدل diff). أبسط، صحيح دائماً، والبيانات بأحجام صغيرة (عشرات الـ tags لكل prompt كحد أقصى).
 - **D-021**: **Smoke-test يكتب ملف log في AppData بدل التعليق في الـ UI** — يُتيح فحصاً بشرياً للـ CRUD round-trip دون لمس الواجهة. سيُحذف الكود في Stage 4 عند توفّر UI حقيقي يستهلك نفس الـ repositories.
+
+### Stage 3 Decisions (2026-05-12)
+
+- **D-022**: **خط Tajawal مُضمَّن داخل الـ assembly كـ Resources** (وليس كملف ينسخ للتثبيت). الأسباب: التطبيق يعمل دون تثبيت الخط على Windows؛ تجنّب اعتماد التنفيذ الافتراضي على نسخة قديمة من النظام؛ ترخيص OFL يسمح بذلك صراحة. الـ exe النهائي يحمل كل أوزان الخط (~440 KB إجمالاً).
+- **D-023**: **ResourceDictionary XAML بدلاً من RESX** للسلاسل النصية. الأسباب: WPF يدمج الـ MergedDictionaries ديناميكياً (لا يحتاج إعادة تشغيل)، والـ ResourceDictionary يدعم أي قيمة XAML وليس فقط strings (سيُفيد لاحقاً للأيقونات/الألوان لكل ثيم).
+- **D-024**: **`pack://application:,,,/...` URIs** لكل من القاموس والخط — Application-scoped resources بدلاً من content-files. يضمن العمل في exe المُغلَّف لاحقاً عبر Velopack دون مفاجآت paths.
+- **D-025**: **`FlowDirection` يُحدَّث على كل نوافذ التطبيق فور تغيير اللغة** عبر التكرار على `Application.Windows`. لا حاجة لإعادة تشغيل التطبيق (الموصى به في المواصفة).
+- **D-026**: **اللغة الافتراضية = العربية** (لأنه تطبيق عربي بالدرجة الأولى). إذا لم يُسجَّل أي `language` في Settings، يُحمَّل القاموس العربي و RTL.
+- **D-027**: **culture code = `ar` و `en`** (بدون توطين قُطْري `ar-IQ`/`en-US`). المحتوى محايد لهجياً، وكلا الـ code يتعامل معه `AppLanguageExtensions.FromCultureCode` بشكل forward-compatible (يبدأ بـ `ar`).
 
 ---
 

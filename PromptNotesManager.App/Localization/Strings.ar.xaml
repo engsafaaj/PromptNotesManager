@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- App shell -->
+    <sys:String x:Key="App.Title">مدير البرومبتات</sys:String>
+    <sys:String x:Key="App.Tagline">برومبتاتك، منظَّمة وقريبة منك</sys:String>
+
+    <!-- Common actions -->
+    <sys:String x:Key="Common.Save">حفظ</sys:String>
+    <sys:String x:Key="Common.Cancel">إلغاء</sys:String>
+    <sys:String x:Key="Common.Delete">حذف</sys:String>
+    <sys:String x:Key="Common.Edit">تعديل</sys:String>
+    <sys:String x:Key="Common.Add">إضافة</sys:String>
+    <sys:String x:Key="Common.Copy">نسخ</sys:String>
+    <sys:String x:Key="Common.Search">بحث</sys:String>
+    <sys:String x:Key="Common.Back">رجوع</sys:String>
+    <sys:String x:Key="Common.Settings">الإعدادات</sys:String>
+    <sys:String x:Key="Common.Confirm">تأكيد</sys:String>
+    <sys:String x:Key="Common.Discard">تجاهل التغييرات</sys:String>
+
+    <!-- Main list -->
+    <sys:String x:Key="Main.SearchPlaceholder">ابحث عن برومبت...</sys:String>
+    <sys:String x:Key="Main.NewPromptTooltip">برومبت جديد</sys:String>
+
+    <!-- Category chips (mirrors seed data NameAr) -->
+    <sys:String x:Key="Category.All">الكل</sys:String>
+    <sys:String x:Key="Category.Favorites">المفضلة</sys:String>
+    <sys:String x:Key="Category.Coding">البرمجة</sys:String>
+    <sys:String x:Key="Category.Writing">الكتابة</sys:String>
+    <sys:String x:Key="Category.Design">التصميم</sys:String>
+    <sys:String x:Key="Category.Research">البحث</sys:String>
+    <sys:String x:Key="Category.Marketing">التسويق</sys:String>
+    <sys:String x:Key="Category.Translation">الترجمة</sys:String>
+
+    <!-- Prompt editor -->
+    <sys:String x:Key="Editor.AddTitle">برومبت جديد</sys:String>
+    <sys:String x:Key="Editor.EditTitle">تعديل البرومبت</sys:String>
+    <sys:String x:Key="Editor.PromptTitle">عنوان البرومبت</sys:String>
+    <sys:String x:Key="Editor.PromptTitlePlaceholder">أدخل عنوان البرومبت</sys:String>
+    <sys:String x:Key="Editor.Category">التصنيف</sys:String>
+    <sys:String x:Key="Editor.CategoryPlaceholder">اختر التصنيف</sys:String>
+    <sys:String x:Key="Editor.Tags">الوسوم</sys:String>
+    <sys:String x:Key="Editor.TagsPlaceholder">أضف وسماً مفصولاً بفواصل، مثل: كتابة، تسويق</sys:String>
+    <sys:String x:Key="Editor.Body">نص البرومبت</sys:String>
+    <sys:String x:Key="Editor.BodyPlaceholder">اكتب البرومبت هنا...</sys:String>
+    <sys:String x:Key="Editor.NoteColor">لون الملاحظة</sys:String>
+    <sys:String x:Key="Editor.QuickStart">بداية سريعة</sys:String>
+    <sys:String x:Key="Editor.SaveButton">حفظ البرومبت</sys:String>
+    <sys:String x:Key="Editor.UpdateButton">تحديث البرومبت</sys:String>
+    <sys:String x:Key="Editor.Favorite">مفضلة</sys:String>
+    <sys:String x:Key="Editor.PinToTop">التثبيت في الأعلى</sys:String>
+
+    <!-- Prompt details -->
+    <sys:String x:Key="Details.CopyPrompt">نسخ البرومبت</sys:String>
+    <sys:String x:Key="Details.CreatedAt">تاريخ الإنشاء</sys:String>
+    <sys:String x:Key="Details.UpdatedAt">آخر تعديل</sys:String>
+    <sys:String x:Key="Details.LastUsedAt">آخر استخدام</sys:String>
+    <sys:String x:Key="Details.UseCount">عدد مرات الاستخدام</sys:String>
+    <sys:String x:Key="Details.DeleteConfirmTitle">حذف البرومبت</sys:String>
+    <sys:String x:Key="Details.DeleteConfirmBody">هل أنت متأكد من حذف هذا البرومبت؟ يمكنك استعادته من النسخ الاحتياطي.</sys:String>
+
+    <!-- Search and filter -->
+    <sys:String x:Key="Search.Title">البحث والتصفية</sys:String>
+    <sys:String x:Key="Search.Placeholder">ابحث في العنوان والنص والوسوم...</sys:String>
+    <sys:String x:Key="Search.Filter.All">الكل</sys:String>
+    <sys:String x:Key="Search.Filter.Pinned">المثبتة</sys:String>
+    <sys:String x:Key="Search.Filter.Favorite">المفضلة</sys:String>
+    <sys:String x:Key="Search.Filter.Tags">الوسوم</sys:String>
+    <sys:String x:Key="Search.Filter.RecentlyUsed">آخر استخدام</sys:String>
+    <sys:String x:Key="Search.ResultsCount">عدد النتائج: {0}</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Settings.Title">الإعدادات</sys:String>
+    <sys:String x:Key="Settings.Appearance">المظهر</sys:String>
+    <sys:String x:Key="Settings.Theme.Light">الوضع الفاتح</sys:String>
+    <sys:String x:Key="Settings.Theme.Dark">الوضع الداكن</sys:String>
+    <sys:String x:Key="Settings.Theme.AccentColor">لون التمييز</sys:String>
+    <sys:String x:Key="Settings.Language">اللغة</sys:String>
+    <sys:String x:Key="Settings.Language.Arabic">العربية</sys:String>
+    <sys:String x:Key="Settings.Language.English">English</sys:String>
+    <sys:String x:Key="Settings.Data">البيانات</sys:String>
+    <sys:String x:Key="Settings.Data.Export">تصدير البرومبتات JSON</sys:String>
+    <sys:String x:Key="Settings.Data.Import">استيراد البرومبتات JSON</sys:String>
+    <sys:String x:Key="Settings.Data.Backup">نسخة احتياطية من قاعدة البيانات</sys:String>
+    <sys:String x:Key="Settings.Behavior">السلوك</sys:String>
+    <sys:String x:Key="Settings.Behavior.StartWithWindows">البدء مع Windows</sys:String>
+    <sys:String x:Key="Settings.Behavior.AlwaysOnTop">البقاء في الأعلى</sys:String>
+    <sys:String x:Key="Settings.Behavior.MinimizeToTray">التصغير إلى شريط النظام</sys:String>
+    <sys:String x:Key="Settings.About">حول التطبيق</sys:String>
+    <sys:String x:Key="Settings.About.Name">اسم التطبيق</sys:String>
+    <sys:String x:Key="Settings.About.Version">الإصدار</sys:String>
+    <sys:String x:Key="Settings.About.DatabasePath">مسار قاعدة البيانات</sys:String>
+
+    <!-- Empty state -->
+    <sys:String x:Key="EmptyState.Title">لا توجد برومبتات بعد</sys:String>
+    <sys:String x:Key="EmptyState.Subtitle">أنشئ أول برومبت ونظّم سير عملك مع أدوات الذكاء الاصطناعي.</sys:String>
+    <sys:String x:Key="EmptyState.Cta">إضافة برومبت</sys:String>
+
+    <!-- Toast -->
+    <sys:String x:Key="Toast.Copied">تم نسخ البرومبت إلى الحافظة</sys:String>
+
+    <!-- Quick-start template button labels -->
+    <sys:String x:Key="QuickStart.Text">نص</sys:String>
+    <sys:String x:Key="QuickStart.Image">صورة</sys:String>
+    <sys:String x:Key="QuickStart.Code">كود</sys:String>
+    <sys:String x:Key="QuickStart.Seo">SEO</sys:String>
+    <sys:String x:Key="QuickStart.Email">إيميل</sys:String>
+
+</ResourceDictionary>

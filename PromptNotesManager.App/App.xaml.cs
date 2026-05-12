@@ -22,6 +22,8 @@ public partial class App : Application
         base.OnStartup(e);
         Services = BuildServiceProvider();
         await EnsureDatabaseAsync().ConfigureAwait(false);
+        await ApplyUserPreferencesAsync().ConfigureAwait(false);
+        await EmitSmokeTestAsync().ConfigureAwait(false);
     }
 
     private static IServiceProvider BuildServiceProvider()
@@ -41,13 +43,19 @@ public partial class App : Application
     {
         await Services.GetRequiredService<DatabaseInitializer>().EnsureCreatedAsync().ConfigureAwait(false);
         await Services.GetRequiredService<DefaultDataSeeder>().SeedAsync().ConfigureAwait(false);
-        await EmitSmokeTestAsync().ConfigureAwait(false);
+    }
+
+    private static async Task ApplyUserPreferencesAsync()
+    {
+        await Services.GetRequiredService<IThemeService>().LoadAsync().ConfigureAwait(false);
+        await Services.GetRequiredService<ILocalizationService>().LoadAsync().ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Stage 2 verification only. Writes a CRUD round-trip log so the
-    /// reviewer can confirm the SQLite layer works. Removed in Stage 4
-    /// once the real UI exercises the same paths.
+    /// Stage 2/3 verification only. Writes a CRUD round-trip log plus a
+    /// localization round-trip log so the reviewer can confirm the
+    /// SQLite layer and the resource-dictionary swap work. Removed in
+    /// Stage 4 once the real UI exercises the same paths.
     /// </summary>
     private static async Task EmitSmokeTestAsync()
     {
@@ -90,6 +98,36 @@ public partial class App : Application
             await prompts.SoftDeleteAsync(newId);
             var afterDelete = await prompts.GetAllAsync();
             log.AppendLine($"Soft-delete    : visible after delete = {afterDelete.Count(p => p.Id == newId)} (expected 0)");
+
+            // ---- Stage 3: localization + font round-trip ----
+            log.AppendLine();
+            log.AppendLine("--- Stage 3: localization ---");
+            var loc = Services.GetRequiredService<ILocalizationService>();
+            var initial = loc.CurrentLanguage;
+            log.AppendLine($"Initial       : lang={initial}, rtl={loc.IsRightToLeft}, App.Title='{loc.Get("App.Title")}'");
+
+            await Current.Dispatcher.InvokeAsync(() =>
+            {
+                loc.SetLanguage(AppLanguage.Arabic);
+                log.AppendLine($"AR set        : lang={loc.CurrentLanguage}, rtl={loc.IsRightToLeft}, App.Title='{loc.Get("App.Title")}', Settings.Title='{loc.Get("Settings.Title")}'");
+
+                loc.SetLanguage(AppLanguage.English);
+                log.AppendLine($"EN set        : lang={loc.CurrentLanguage}, rtl={loc.IsRightToLeft}, App.Title='{loc.Get("App.Title")}', Settings.Title='{loc.Get("Settings.Title")}'");
+
+                // Restore to whatever the user had selected.
+                loc.SetLanguage(initial);
+
+                // Tajawal font sanity check — confirms the embedded TTF is reachable.
+                if (Current.Resources["AppFontFamily"] is System.Windows.Media.FontFamily ff)
+                {
+                    var faces = ff.GetTypefaces();
+                    log.AppendLine($"Tajawal font  : source='{ff.Source}', typefaces={faces.Count}");
+                }
+                else
+                {
+                    log.AppendLine("Tajawal font  : AppFontFamily resource not found");
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -98,7 +136,7 @@ public partial class App : Application
             log.AppendLine(ex.StackTrace);
         }
 
-        log.Insert(0, $"=== Stage 2 smoke-test @ {DateTime.Now:O} ===\nresult: {(ok ? "OK" : "FAIL")}\n\n");
+        log.Insert(0, $"=== Smoke-test @ {DateTime.Now:O} ===\nresult: {(ok ? "OK" : "FAIL")}\n\n");
         var logPath = System.IO.Path.Combine(AppDataPaths.AppDataFolder, "prompt_notes.smoke.log");
         try
         {

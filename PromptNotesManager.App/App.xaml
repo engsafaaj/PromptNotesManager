@@ -1,9 +1,16 @@
-﻿<Application x:Class="PromptNotesManager.App"
+<Application x:Class="PromptNotesManager.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PromptNotesManager"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-         
+        <ResourceDictionary>
+
+            <!-- Tajawal — embedded font, no Windows install required.
+                 The "#Tajawal" suffix is the family name reported by the TTF,
+                 not the file name. -->
+            <FontFamily x:Key="AppFontFamily">pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal</FontFamily>
+
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

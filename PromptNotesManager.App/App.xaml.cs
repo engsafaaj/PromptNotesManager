@@ -16,9 +16,16 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
         Services = BuildServiceProvider();
-        await EnsureDatabaseAsync().ConfigureAwait(false);
-        await ApplyUserPreferencesAsync().ConfigureAwait(false);
+        await EnsureDatabaseAsync().ConfigureAwait(true);
+        await ApplyUserPreferencesAsync().ConfigureAwait(true);
+
+        // Window is created after preferences load so the right theme and
+        // language/FlowDirection are active before the user sees anything.
+        var window = new MainWindow();
+        MainWindow = window;
+        window.Show();
     }
 
     private static IServiceProvider BuildServiceProvider()
@@ -31,14 +38,13 @@ public partial class App : Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddSingleton<IToastService, ToastService>();
+        services.AddSingleton<IDataExchangeService, DataExchangeService>();
+        services.AddSingleton<IStartupService, StartupService>();
 
-        // View models. MainViewModel is a singleton so its state (selected
-        // chip / search query / prompts list) survives navigating into
-        // the editor or details view and back. The other VMs are
-        // transient — each visit to add/edit/details starts fresh.
         services.AddSingleton<MainViewModel>();
         services.AddTransient<PromptEditorViewModel>();
         services.AddTransient<PromptDetailsViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         return services.BuildServiceProvider();
     }

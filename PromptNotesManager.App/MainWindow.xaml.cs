@@ -14,21 +14,21 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         var services = App.Services;
         if (services is null) return;
 
-        // Sync FlowDirection from the localization service (it applies it to
-        // any already-open Windows; we set it here too in case this Window
-        // was created after the initial language load).
         var localization = services.GetRequiredService<ILocalizationService>();
         FlowDirection = localization.CurrentLanguage == AppLanguage.Arabic
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
 
-        // The Window binds to NavigationService.CurrentView; start by
-        // navigating to MainViewModel so something is shown immediately.
+        // Apply persisted behavior settings before the user sees the window.
+        var settings = services.GetRequiredService<ISettingsRepository>();
+        var alwaysOnTop = await settings.GetAsync("always-on-top");
+        if (alwaysOnTop == "1") Topmost = true;
+
         var navigation = services.GetRequiredService<INavigationService>();
         DataContext = navigation;
         navigation.NavigateTo<MainViewModel>();

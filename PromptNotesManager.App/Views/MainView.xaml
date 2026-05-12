@@ -30,7 +30,7 @@
             <Button Grid.Column="0"
                     Style="{StaticResource Button.Icon}"
                     ToolTip="{DynamicResource Common.Settings}"
-                    Command="{x:Null}">
+                    Command="{Binding OpenSettingsCommand}">
                 <Path Style="{StaticResource IconPath}"
                       Data="{StaticResource Icon.Settings}" />
             </Button>
@@ -167,7 +167,7 @@
                                     <!-- Title + star/pin row. Star and Pin are clickable
                                          toggles that override the outer card-click. -->
                                     <TextBlock Grid.Row="0" Grid.Column="0"
-                                               Style="{StaticResource Text.CardTitle}"
+                                               Style="{StaticResource Text.OnNote.Title}"
                                                Text="{Binding Title}"
                                                TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Row="0" Grid.Column="1"
@@ -218,7 +218,7 @@
 
                                     <!-- Body preview (3-line clamp) -->
                                     <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
-                                               Style="{StaticResource Text.Muted}"
+                                               Style="{StaticResource Text.OnNote.Muted}"
                                                Text="{Binding Body}"
                                                TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis"
@@ -241,7 +241,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Style="{StaticResource TagPill}">
-                                                        <TextBlock Style="{StaticResource Text.Caption}"
+                                                        <TextBlock Style="{StaticResource Text.OnNote.Caption}"
                                                                    Text="{Binding Name}" />
                                                     </Border>
                                                 </DataTemplate>

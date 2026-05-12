@@ -4,13 +4,13 @@
              xmlns:local="clr-namespace:PromptNotesManager"
              xmlns:conv="clr-namespace:PromptNotesManager.Converters"
              xmlns:vm="clr-namespace:PromptNotesManager.ViewModels"
-             xmlns:views="clr-namespace:PromptNotesManager.Views"
-             StartupUri="MainWindow.xaml">
+             xmlns:views="clr-namespace:PromptNotesManager.Views">
     <Application.Resources>
         <ResourceDictionary>
 
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Themes/Colors.xaml" />
+                <!-- Colors are merged at runtime by ThemeService (Light or Dark).
+                     The other three theme dictionaries stay merged here. -->
                 <ResourceDictionary Source="pack://application:,,,/Themes/Typography.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Themes/Icons.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Themes/Controls.xaml" />
@@ -29,10 +29,7 @@
                                             TrueValue="Collapsed"
                                             FalseValue="Visible" />
 
-            <!-- ViewModel -> View mapping for NavigationService.
-                 The ContentControl in MainWindow renders whatever VM
-                 NavigationService.CurrentView returns; these templates
-                 pick the matching UserControl. -->
+            <!-- ViewModel -> View mapping for NavigationService. -->
             <DataTemplate DataType="{x:Type vm:MainViewModel}">
                 <views:MainView />
             </DataTemplate>
@@ -41,6 +38,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type vm:PromptDetailsViewModel}">
                 <views:PromptDetailsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <views:SettingsView />
             </DataTemplate>
 
         </ResourceDictionary>

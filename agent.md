@@ -703,6 +703,119 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-12 — Stage 7 — Completed ✅
+
+**ما تم إنجازه:**
+
+**Dark Theme:**
+- إعادة تسمية `Themes/Colors.xaml` إلى `Themes/Colors.Light.xaml`.
+- إضافة `Themes/Colors.Dark.xaml` بـ slate palette: Background `#0F172A`، Surface `#1E293B`، Border `#334155`، Text `#F1F5F9`، MutedText `#94A3B8`. Primary أُبقي أزرق فاتح قليلاً (`#3B82F6`) للتباين الأفضل على الداكن. Error/Success أُفتحا (`#F87171`/`#4ADE80`).
+- **Note pastels تبقى فاتحة** في كلا الثيمين (هوية بصرية). أُضيفت brushes ثابتة لنصوص داخل البطاقات: `OnNoteFgBrush`/`OnNoteMutedFgBrush`/`OnNoteSurfaceBrush`/`OnNoteBorderBrush`.
+- ستايلات `Text.OnNote` / `Text.OnNote.Title` / `Text.OnNote.Muted` / `Text.OnNote.Caption` في `Controls.xaml`.
+- MainView card title/body + PromptDetails body card + TagPills تستخدم Text.OnNote الآن — قراءة سليمة في الثيمين.
+- `TagPill.Background` ربط بـ `OnNoteSurfaceBrush` (أبيض ثابت)، الحدود بـ `OnNoteBorderBrush`.
+
+**ThemeService — تنفيذ كامل:**
+- يقرأ الـ setting من DB، يستدعي `ApplyThemeInternal` على Dispatcher.
+- `ApplyThemeInternal` يحذف dictionary القديم ويُدخل الجديد في `Application.Resources.MergedDictionaries.Insert(0, ...)`. الـ Insert في الفهرس 0 ضروري لأن `Typography.xaml` و `Controls.xaml` تستهلك Colors عبر `DynamicResource` — يجب أن تكون Colors قبلها في الترتيب.
+- يحفظ الـ setting إلى DB عبر `ISettingsRepository`.
+- يُطلق `ThemeChanged`.
+
+**App.xaml — إعادة هيكلة:**
+- حذف `StartupUri="MainWindow.xaml"`. النافذة تُنشأ يدوياً في `App.xaml.cs` بعد تحميل التفضيلات. يضمن أن الثيم/اللغة/RTL مطبَّقة قبل ظهور أي بكسل.
+- لم تعد Colors.xaml ضمن `MergedDictionaries` — `ThemeService` يدخلها وقت التشغيل (Light افتراضياً، Dark إن مُحفَّظ).
+- إضافة `<DataTemplate DataType="vm:SettingsViewModel" />` يربط بـ `SettingsView`.
+
+**App.xaml.cs — تنظيم startup:**
+1. `BuildServiceProvider`
+2. `EnsureDatabaseAsync` (Init + Seed)
+3. `ApplyUserPreferencesAsync` (Theme + Language)
+4. إنشاء `new MainWindow()` وإسناده إلى `Application.MainWindow` ثم `Show()`.
+
+**IDataExchangeService + DataExchangeService:**
+- `ExportPromptsAsync(filePath)` — يقرأ كل البرومبتات غير المحذوفة، يبني `ExportPayload { Version=1, ExportedAt, Prompts[] }` ويسرّله إلى JSON بـ `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` (للعربية بدون `\uXXXX` escape). يعيد عدد العناصر المُصدَّرة.
+- `ImportPromptsAsync(filePath)` — يقرأ JSON، deserialize، يحدّد التكرارات عبر مفتاح `Title+Body` بعد trim (محايد الحالة). يحاول مطابقة Category عبر `NameEn` ثم `NameAr`. يستدعي `AddAsync` لكل عنصر جديد + tags. يُعيد عدد المُستورَدة.
+- `BackupDatabaseAsync(targetPath)` — `File.Copy` من `AppDataPaths.DatabaseFile` إلى الهدف، يُنشئ المجلد الأب إن غير موجود.
+- `using System.IO;` صريح لتجنّب تعارض `Path` مع `System.Windows.Shapes.Path` (WPF ImplicitUsings).
+
+**IStartupService + StartupService:**
+- يتعامل مع `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run` فقط (لا يحتاج elevation).
+- `IsRegistered()`/`Register(exePath)`/`Unregister()`. القيمة تُحفظ بين علامتي اقتباس لاحتواء المسار بشكل صحيح.
+
+**SettingsViewModel:**
+- خصائص Two-Way: `IsLightTheme`/`IsDarkTheme`, `IsArabic`/`IsEnglish` (radio groups، يضمنان exclusivity برمجياً)، `AlwaysOnTop` (يطبّق `MainWindow.Topmost` فوراً + يحفظ)، `MinimizeToTray` (يحفظ فقط حالياً — انظر الملاحظات)، `StartWithWindows` (يستخدم `IStartupService` ويعيد للحالة السابقة عند فشل).
+- خصائص للعرض: `AppName`، `AppVersion` (من `Assembly.GetEntryAssembly()`)، `DatabasePath` (من `AppDataPaths.DatabaseFile`).
+- Commands: `BackCommand`, `ExportCommand`, `ImportCommand`, `BackupCommand`. كل أمر يستخدم `Microsoft.Win32.{Save|Open}FileDialog` ويظهر Toast بعد النجاح أو الفشل.
+- `InitializeAsync` يقرأ الحالة الحالية من `IThemeService`/`ILocalizationService`/`ISettingsRepository`/`IStartupService` ويبعث property notifications.
+
+**Settings cog في MainView:**
+- `MainViewModel.OpenSettingsCommand` يستدعي `NavigateTo<SettingsViewModel>()`.
+- زر الترس في header MainView مربوط الآن.
+
+**MainWindow — تطبيق AlwaysOnTop المحفوظ:**
+- `OnLoaded` يقرأ `always-on-top` من Settings ويضبط `Topmost = true` إن كانت `"1"`.
+
+**التحقق البصري (UIA):**
+- AR + Light: Settings مع كل الأقسام، نص عربي، خلفية فاتحة، Cards بحدود رمادية ✅.
+- AR + Dark: نفس الشاشة، خلفية slate-900، Cards بـ slate-800 و borders slate-700، نص فاتح ✅.
+- EN + Dark: تبديل اللغة فوراً، FlowDirection ⇒ LTR، عناوين English ("Appearance/Language/Data/Behavior/About")، أزرار Export/Import/Backup بالإنكليزية ✅.
+
+**الملفات المنشأة (8):**
+
+```
+PromptNotesManager.Core/Interfaces/
+├── IDataExchangeService.cs
+└── IStartupService.cs
+
+PromptNotesManager.App/
+├── Themes/Colors.Dark.xaml
+├── Services/
+│   ├── DataExchangeService.cs
+│   └── StartupService.cs
+├── ViewModels/SettingsViewModel.cs
+└── Views/
+    ├── SettingsView.xaml
+    └── SettingsView.xaml.cs
+```
+
+**الملفات المعدَّلة:**
+- `Themes/Colors.xaml` → `Themes/Colors.Light.xaml` (إعادة تسمية + إضافة OnNote brushes).
+- `Themes/Controls.xaml` — TagPill + Text.OnNote* styles.
+- `App.xaml` — حذف StartupUri، حذف مرجع Colors، إضافة SettingsViewModel template.
+- `App.xaml.cs` — manual MainWindow creation، تسجيل خدمات/VM جديدة.
+- `Services/ThemeService.cs` — تنفيذ كامل لتبديل الـ dictionary.
+- `MainWindow.xaml.cs` — تطبيق AlwaysOnTop persisted.
+- `ViewModels/MainViewModel.cs` — `OpenSettingsCommand`.
+- `Views/MainView.xaml` — زر الترس مربوط بالأمر، البطاقات تستخدم Text.OnNote.
+- `Views/PromptDetailsView.xaml` — بطاقة النص الكبيرة + TagPills تستخدم Text.OnNote.
+
+**كيفية الفحص اليدوي:**
+1. (اختياري) امسح DB لبداية نظيفة: `Remove-Item "$env:APPDATA\PromptNotesManager\prompt_notes.db" -EA SilentlyContinue`.
+2. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+3. شغّل التطبيق ⇒ نافذة AR + Light كالعادة.
+4. اضغط أيقونة **الترس** في header MainView ⇒ تفتح **Settings**.
+5. **Theme**: اختر "الوضع الداكن" ⇒ كل الواجهة تتحول فوراً للداكن (الخلفية، النص، Cards، Borders) — الـ Note cards تبقى pastel.
+6. **Language**: اختر "English" ⇒ FlowDirection LTR، كل النصوص الإنكليزية، التطبيق يتذكر الاختيار.
+7. **Export prompts**: ⇒ Save dialog، اختر مكاناً، Toast يظهر "5 ✓".
+8. **Backup database**: ⇒ Save dialog `.db`، يُنسخ ملف SQLite كاملاً.
+9. **Import prompts**: ⇒ Open dialog، اختر ملف JSON مُصدَّر، Toast يُظهر العدد المُستورَد.
+10. **Always on top**: ⇒ النافذة تبقى فوق كل التطبيقات. أعد تشغيل التطبيق ⇒ الخيار يبقى.
+11. **Start with Windows**: ⇒ يكتب في `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\PromptNotesManager`. تحقّق عبر `regedit`.
+12. **رجوع**: زر back في Settings ⇒ يرجع للقائمة الرئيسية مع التغييرات مطبَّقة.
+13. أغلق التطبيق وأعد تشغيله ⇒ كل التفضيلات محفوظة في DB Settings table.
+
+**ملاحظات:**
+- **Minimize to tray مؤجَّل لـ Stage 8** — الـ checkbox يحفظ القيمة لكن السلوك (إخفاء النافذة عند Minimize + NotifyIcon في tray) لم يُنفَّذ بعد. يحتاج `<UseWindowsForms>true</UseWindowsForms>` + WinForms `NotifyIcon`. تم تأجيله لتجنّب خلط WPF/WinForms في Stage 7. (راجع K-003.)
+- **JSON Encoding**: `UnsafeRelaxedJsonEscaping` يحفظ العربية كنص قابل للقراءة (`"مدير البرومبتات"`) بدل escape codes (`"مد..."`). أمن (UTF-8) ومقروء.
+- **Import dedup**: مفتاح `Title+Body` بعد trim. عناصر بنفس العنوان لكن نص مختلف تُستورَد كصفوف منفصلة (سلوك معقول للنسخ الاحتياطي + الدمج).
+- **AlwaysOnTop تطبيق فوري**: `MainWindow.Topmost = true` عند تفعيل الـ toggle، وعند startup إن كانت محفوظة.
+- **Start with Windows = HKCU فقط**: يعمل بدون admin. يخدم المستخدم الحالي فقط.
+- **ThemeService.Insert(0,...)**: المفتاح لـ DynamicResource lookup. الديكشنريز الأخرى (Typography/Controls) تأتي بعد Colors في الترتيب.
+
+**المرحلة التالية:** Stage 8 — Polish & QA: تحسين التصميم، إصلاح أي مشاكل RTL، تباعد، أداء، تنفيذ Minimize to tray عبر WinForms NotifyIcon، تنظيف الكود.
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -775,6 +888,18 @@ PromptNotesManager.App/
 - **D-048**: **Star/Pin أزرار toggle مباشرة في الكرت** بدل status icons فقط — الأيقونات تتلوّن Primary عند التفعيل، نقرة واحدة تقلب الحالة. سرعة أكبر للمستخدم بدل فتح Details. الـ Button.Icon style يستهلك حدث النقر فلا ينتقل للـ outer card Button (لا يفتح Details بالخطأ).
 - **D-049**: **Pin toggle = reload كامل القائمة** — لأن ORDER BY يحرّك الكرت. **Favorite toggle داخل Favorite chip = reload** كي يختفي الصف غير المفضّل. Favorite toggle في باقي الأحوال = استبدال موضعي (in-place) لتجنّب الـ flicker.
 
+### Stage 7 Decisions (2026-05-12)
+
+- **D-050**: **حذف `StartupUri` من App.xaml** — النافذة تُنشأ يدوياً في `OnStartup` بعد `await ApplyUserPreferencesAsync()`. يضمن أن Theme/Language/FlowDirection مطبَّقة قبل أول رسم بكسل. بدائل (مثل OnSourceInitialized) أصعب وتعرض flash للون الافتراضي.
+- **D-051**: **Colors.xaml لا تُدمج XAML-time** — `ThemeService` يدخلها في Resources.MergedDictionaries عبر Dispatcher وقت التشغيل. الـ Insert في الفهرس 0 ضروري لأن باقي الـ dictionaries (Controls, Typography) تستهلك المتغيرات عبر DynamicResource، يجب أن تكون Colors في رأس قائمة البحث.
+- **D-052**: **Note cards تبقى pastel فاتحة في كلا الثيمين** — هوية بصرية. الـ workaround: 4 brushes ثابتة `OnNoteFgBrush`/`OnNoteMutedFgBrush`/`OnNoteSurfaceBrush`/`OnNoteBorderBrush` تستخدمها أي عناصر داخل الـ note لضمان قراءة سليمة على الـ pastel.
+- **D-053**: **Start with Windows = HKCU\\Run** فقط (لا HKLM) — لا elevation مطلوبة، يخدم المستخدم الحالي. أمن وكافٍ.
+- **D-054**: **Export format = JSON v1 schema** — `{ Version, ExportedAt, Prompts[] }`. `Version` field يسمح بترقية الـ schema لاحقاً مع backward compat. `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` يحفظ العربية بدون escape (UTF-8 آمن).
+- **D-055**: **Import deduplication = Title+Body key** بعد trim و OrdinalIgnoreCase. بسيط وفعّال؛ لا يحاول مطابقة الأرقام أو timestamps. Categories تُطابق عبر `NameEn` ثم `NameAr` (يدعم استيراد من تثبيت بلغة مختلفة).
+- **D-056**: **Backup = ملف copy مباشر** للـ `.db` — لا serialization، ولا تحويل. ينقل كل شيء (settings, prompts, tags, deleted) بدقة 100%. القراءة لاحقاً ممكنة عبر DB Browser.
+- **D-057**: **Minimize to tray مؤجَّل لـ Stage 8** — تجنّب تعقيد WPF/WinForms interop في هذه المرحلة. الـ Setting toggle يحفظ القيمة بانتظار التنفيذ. (K-003)
+- **D-058**: **SaveFileDialog/OpenFileDialog من `Microsoft.Win32`** — جزء من WPF (ليس WinForms). الـ default filter `*.json` للـ prompts و `*.db` للـ backup. الـ filename يحتوي timestamp فيمكن للمستخدم الاحتفاظ بعدة نسخ.
+
 ---
 
 ## 7. Known Issues
@@ -787,6 +912,10 @@ PromptNotesManager.App/
 ### Stage 4
 
 - **K-001 (تحديث)**: **ApplicationIcon (.ico)** — K-001 تم حلّه جزئياً في Stage 4 عبر `Window.Icon="pack://application:,,,/Assets/Logo.png"` (أيقونة شريط العنوان وشريط المهام أثناء التشغيل تعمل). أيقونة الـ exe النهائي قبل التشغيل لا تزال تتطلب صيغة .ico — مؤجَّل لـ Stage 10 (Packager) حيث سيُولَّد .ico من Logo.png ضمن خطوة build.
+
+### Stage 7
+
+- **K-003**: **Minimize to tray UI exists but not wired** — checkbox الـ "التصغير إلى شريط النظام" يحفظ القيمة في DB، لكن لا NotifyIcon ولا منطق إخفاء النافذة. يُنفَّذ في Stage 8 عبر `<UseWindowsForms>true</UseWindowsForms>` + WinForms `NotifyIcon` (أبسط من Hardcodet NuGet). الـ toggle يكشف القيمة المحفوظة فقط حالياً.
 
 ---
 

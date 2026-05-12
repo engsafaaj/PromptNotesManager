@@ -89,7 +89,7 @@
                 <Border Style="{StaticResource PromptCard}"
                         Tag="{Binding Prompt.ColorKey}"
                         Margin="0,4,0,16">
-                    <TextBlock Style="{StaticResource Text.Body}"
+                    <TextBlock Style="{StaticResource Text.OnNote}"
                                Text="{Binding Prompt.Body}"
                                TextWrapping="Wrap" />
                 </Border>
@@ -128,7 +128,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource TagPill}">
-                                    <TextBlock Style="{StaticResource Text.Caption}"
+                                    <TextBlock Style="{StaticResource Text.OnNote.Caption}"
                                                Text="{Binding Name}" />
                                 </Border>
                             </DataTemplate>

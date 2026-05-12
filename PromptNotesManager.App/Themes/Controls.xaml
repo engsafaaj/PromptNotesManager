@@ -291,14 +291,37 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Inline tag pill rendered inside cards -->
+    <!-- Inline tag pill rendered inside cards. Uses fixed light surface
+         + dark text so it stays readable on a light pastel note in
+         either theme. -->
     <Style x:Key="TagPill" TargetType="Border">
         <Setter Property="CornerRadius" Value="{StaticResource Radius.Pill}" />
-        <Setter Property="Background"   Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush"  Value="{DynamicResource BorderBrush}" />
+        <Setter Property="Background"   Value="{DynamicResource OnNoteSurfaceBrush}" />
+        <Setter Property="BorderBrush"  Value="{DynamicResource OnNoteBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding"      Value="8,2" />
         <Setter Property="Margin"       Value="0,0,4,4" />
+    </Style>
+
+    <!-- TextBlock styles for use inside a colored note. They override the
+         theme-driven foreground with fixed dark variants. -->
+    <Style x:Key="Text.OnNote" TargetType="TextBlock">
+        <Setter Property="FontFamily"  Value="{DynamicResource AppFontFamily}" />
+        <Setter Property="FontSize"    Value="{StaticResource FontSize.Body}" />
+        <Setter Property="Foreground"  Value="{DynamicResource OnNoteFgBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight"  Value="20" />
+    </Style>
+    <Style x:Key="Text.OnNote.Title" TargetType="TextBlock" BasedOn="{StaticResource Text.OnNote}">
+        <Setter Property="FontSize"    Value="{StaticResource FontSize.Subtitle}" />
+        <Setter Property="FontWeight"  Value="DemiBold" />
+    </Style>
+    <Style x:Key="Text.OnNote.Muted" TargetType="TextBlock" BasedOn="{StaticResource Text.OnNote}">
+        <Setter Property="Foreground"  Value="{DynamicResource OnNoteMutedFgBrush}" />
+    </Style>
+    <Style x:Key="Text.OnNote.Caption" TargetType="TextBlock" BasedOn="{StaticResource Text.OnNote}">
+        <Setter Property="FontSize"    Value="{StaticResource FontSize.Caption}" />
+        <Setter Property="Foreground"  Value="{DynamicResource OnNoteMutedFgBrush}" />
     </Style>
 
 </ResourceDictionary>

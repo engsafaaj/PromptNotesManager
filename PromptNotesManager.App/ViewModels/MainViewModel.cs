@@ -39,6 +39,7 @@ public sealed class MainViewModel : ViewModelBase
         CopyPromptCommand     = new RelayCommand<Prompt>(p => _ = CopyAsync(p));
         ToggleFavoriteCommand = new RelayCommand<Prompt>(p => _ = ToggleFavoriteAsync(p));
         TogglePinCommand      = new RelayCommand<Prompt>(p => _ = TogglePinAsync(p));
+        OpenSettingsCommand   = new RelayCommand(() => _navigation.NavigateTo<SettingsViewModel>());
 
         _localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         _navigation.CurrentViewChanged += OnNavigationChanged;
@@ -75,6 +76,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand<Prompt> CopyPromptCommand { get; }
     public RelayCommand<Prompt> ToggleFavoriteCommand { get; }
     public RelayCommand<Prompt> TogglePinCommand { get; }
+    public RelayCommand OpenSettingsCommand { get; }
 
     public override async Task InitializeAsync(object? parameter = null)
     {

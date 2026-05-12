@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Lucide-style stroke icons, normalised to a 24x24 viewbox.
+         Each geometry is consumed via Path inside the IconBlock style below. -->
+
+    <Geometry x:Key="Icon.Search">M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z</Geometry>
+    <Geometry x:Key="Icon.Settings">M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06A2 2 0 1 1 4.37 16.96l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.37l.06.06a1.65 1.65 0 0 0 1.82.33h.06a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.06a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z</Geometry>
+    <Geometry x:Key="Icon.Plus">M12 5v14M5 12h14</Geometry>
+    <Geometry x:Key="Icon.Star">M12 2.5l2.85 6.07 6.65.61-5.03 4.5 1.49 6.55L12 16.95l-5.96 3.28 1.49-6.55-5.03-4.5 6.65-.61L12 2.5z</Geometry>
+    <Geometry x:Key="Icon.Pin">M16 4v6l3 3v2h-6v6l-1 1-1-1v-6H5v-2l3-3V4h-1V2h10v2h-1z</Geometry>
+    <Geometry x:Key="Icon.Copy">M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2M8 4h8v14H8z</Geometry>
+    <Geometry x:Key="Icon.Edit">M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z</Geometry>
+    <Geometry x:Key="Icon.Trash">M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6h14z</Geometry>
+    <Geometry x:Key="Icon.Back">M19 12H5M12 19l-7-7 7-7</Geometry>
+    <Geometry x:Key="Icon.Tag">M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z</Geometry>
+    <Geometry x:Key="Icon.Code">M16 18l6-6-6-6M8 6l-6 6 6 6</Geometry>
+    <Geometry x:Key="Icon.Image">M21 15.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3.5zM8.5 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM21 15l-4-4-4 4-3-3-4 4</Geometry>
+    <Geometry x:Key="Icon.Document">M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M8 13h8M8 17h8M8 9h2</Geometry>
+
+    <!-- Filled variants for toggled states (favorite/pin). -->
+    <Geometry x:Key="Icon.StarFilled">M12 2.5l2.85 6.07 6.65.61-5.03 4.5 1.49 6.55L12 16.95l-5.96 3.28 1.49-6.55-5.03-4.5 6.65-.61L12 2.5z</Geometry>
+    <Geometry x:Key="Icon.PinFilled">M16 4v6l3 3v2h-6v6l-1 1-1-1v-6H5v-2l3-3V4h-1V2h10v2h-1z</Geometry>
+
+    <!-- Reusable Path style for header/inline icons. Set Path.Data + Path.Stroke + Path.Width. -->
+    <Style x:Key="IconPath" TargetType="Path">
+        <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        <Setter Property="StrokeThickness" Value="1.6" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap"   Value="Round" />
+        <Setter Property="StrokeLineJoin"     Value="Round" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Width"  Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding"   Value="True" />
+        <Setter Property="FlowDirection"       Value="LeftToRight" />
+    </Style>
+
+    <Style x:Key="IconPath.Filled" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Stroke" Value="{x:Null}" />
+        <Setter Property="Fill"   Value="{DynamicResource TextBrush}" />
+    </Style>
+
+</ResourceDictionary>

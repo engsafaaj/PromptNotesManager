@@ -1,12 +1,25 @@
-﻿<Window x:Class="PromptNotesManager.MainWindow"
+<Window x:Class="PromptNotesManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:PromptNotesManager"
+        xmlns:views="clr-namespace:PromptNotesManager.Views"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="{DynamicResource App.Title}"
+        Icon="pack://application:,,,/Assets/Logo.png"
+        FontFamily="{DynamicResource AppFontFamily}"
+        FontSize="{StaticResource FontSize.Body}"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        WindowStartupLocation="CenterScreen"
+        Width="420" Height="780"
+        MinWidth="390" MinHeight="680"
+        MaxWidth="520" MaxHeight="900">
 
+    <!-- The window is a thin host. NavigationService will swap views into
+         ContentHost in later stages; for Stage 4 the MainView is hard-wired
+         and receives its DataContext from a code-behind DI lookup. -->
+    <Grid x:Name="ContentHost">
+        <views:MainView x:Name="MainViewHost" />
     </Grid>
 </Window>

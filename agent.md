@@ -431,6 +431,85 @@ Tajawal font  : source='pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal', t
 
 ---
 
+### 2026-05-12 — Stage 4 — Completed ✅
+
+**ما تم إنجازه:**
+
+**Themes (4 ResourceDictionaries):**
+- `Themes/Colors.xaml` — كامل لوحة الألوان كـ `Color` و `SolidColorBrush`: Primary (+Hover/Pressed)، Background، Surface، Border (+Strong)، Text (+Muted/OnPrimary)، Note×6 بنسخة Fill+Border+Icon لكل لون، Error، Success. الاستهلاك دائماً عبر `{DynamicResource ...Brush}` لتمكين Theme switching في Stage 7.
+- `Themes/Typography.xaml` — أحجام (Caption=11..Display=22) كـ `sys:Double`، وستايلات `Text.Body / Muted / Caption / CardTitle / WindowTitle / SectionTitle`. كل ستايل يربط `FontFamily="{DynamicResource AppFontFamily}"`.
+- `Themes/Icons.xaml` — 13 أيقونة Lucide-style كـ `<Geometry>` (Search/Settings/Plus/Star/Pin/Copy/Edit/Trash/Back/Tag/Code/Image/Document) داخل viewbox 24×24، ومستهلكة عبر ستايل `IconPath` (Stroke + Stretch=Uniform) و `IconPath.Filled`. الأيقونات لها `FlowDirection=LeftToRight` صريح لمنع انعكاسها في وضع RTL.
+- `Themes/Controls.xaml` — Tokens (`Radius.Sm/Md/Lg/Pill`, `SoftShadow` كـ DropShadowEffect)، وستايلات Buttons (`Button.Primary / .Secondary / .Icon / .Fab`)، RadioButton `Chip` (IsChecked → Primary fill)، TextBox `TextBox.Default` (مع Focus border)، Border `PromptCard` (Style.Triggers تختار Fill والـ Border حسب قيمة `Tag = ColorKey`)، و `TagPill`.
+
+**Converters:**
+- `Converters/BoolToVisibilityConverter.cs` مع TrueValue/FalseValue قابلين للإعداد. مُسجَّل في `App.xaml` بمفتاحَين: `BoolToVisible` و `BoolToCollapsed`.
+
+**ViewModels:**
+- `ViewModels/CategoryChipViewModel.cs` — يمثّل chip واحدة. `ChipKind` enum (AllCategory / FavoriteCategory / Category). `DisplayName` يعتمد على اللغة الحالية ويُحدَّث تلقائياً عند تغييرها. `ToFilterMode()` يحوّل النوع إلى `PromptFilterMode`.
+- `ViewModels/MainViewModel.cs` — `Chips` و `Prompts` كـ `ObservableCollection`، `SelectedChip` و `SearchQuery` يطلقان `ReloadPromptsAsync` تلقائياً، `IsEmpty` يتحكّم في إظهار Empty state. `InitializeAsync` يحمّل التصنيفات من DB ويضيف chips "الكل"/"المفضلة" (filter-only) + chips التصنيفات الحقيقية.
+
+**Views:**
+- `Views/MainView.xaml` — UserControl هو الواجهة الرئيسية بأربعة صفوف:
+  - Row 0: Header — Settings icon + عنوان التطبيق المركزي.
+  - Row 1: Search TextBox مع أيقونة بحث + watermark placeholder (DataTrigger).
+  - Row 2: Category chips داخل `ScrollViewer` أفقي.
+  - Row 3: Z-stack: Empty state (وسط) + ScrollViewer للبطاقات + FAB. كل عنصر يُظهر/يُخفى عبر `IsEmpty` converter.
+- البطاقات تستهلك `PromptCard` ستايل مع `Tag="{Binding ColorKey}"` فالـ Triggers تختار اللون تلقائياً. كل بطاقة تعرض Title + (Star/Pin إن مفعّل) + Body (3-line clamp) + Tags كـ WrapPanel من `TagPill`.
+
+**MainWindow (أُعيد كتابتها):**
+- `MainWindow.xaml` — **420×780 افتراضي**، **Min 390×680**، **Max 520×900**. `WindowStartupLocation=CenterScreen`. `Title="{DynamicResource App.Title}"`، `Icon="pack://application:,,,/Assets/Logo.png"` (يحل K-001 جزئياً). تستضيف `Views.MainView` داخل `ContentHost` Grid مهيَّأ للـ NavigationService لاحقاً.
+- `MainWindow.xaml.cs` — على `Loaded`: تضبط `FlowDirection` من `ILocalizationService`، تحلّ `MainViewModel` من DI، تسنده إلى DataContext، تستدعي `InitializeAsync`.
+
+**App.xaml.cs (تنظيف Stage 4):**
+- **حذف smoke-test بالكامل** — الواجهة هي التي تستهلك repositories الآن، فالتحقق بصري.
+- إضافة تسجيل `MainViewModel` كـ Transient في DI.
+- ترتيب startup: BuildServiceProvider → EnsureDatabaseAsync (Init + Seed) → ApplyUserPreferencesAsync.
+
+**التحقق البصري (Screenshots):**
+- Empty State (DB فارغ): لوغو + "لا توجد برومبتات بعد" + الـ CTA "إضافة برومبت".
+- مع 3 برومبتات تجريبية: البطاقات تظهر بألوان مختلفة (Yellow/Green/Purple)، Pinned أولاً، Star/Pin icons، WrapPanel للوسوم، FAB في الزاوية، Empty state يختفي.
+- AR + RTL: Settings icon على اليمين، النص ينساب من اليمين، الكروت محاذاة لليمين.
+
+**الملفات المنشأة (10 جديدة):**
+
+```
+PromptNotesManager.App/
+├── Themes/{Colors.xaml, Typography.xaml, Icons.xaml, Controls.xaml}
+├── Converters/BoolToVisibilityConverter.cs
+├── ViewModels/{CategoryChipViewModel.cs, MainViewModel.cs}
+└── Views/{MainView.xaml, MainView.xaml.cs}
+```
+
+**الملفات المعدَّلة:**
+- `App.xaml` — merged dictionaries + converters.
+- `App.xaml.cs` — حذف smoke-test، تسجيل MainViewModel.
+- `MainWindow.xaml` — أُعيد كتابتها (host بحجم هاتف + MainView).
+- `MainWindow.xaml.cs` — DI resolve + DataContext + FlowDirection.
+- `agent.md` — Progress Log + Decisions.
+
+**الملفات المحذوفة:**
+- `.gitkeep` من Themes/Views/Converters (3 ملفات).
+
+**كيفية الفحص اليدوي:**
+1. (اختياري) لاختبار empty state امسح DB:
+   ```powershell
+   Remove-Item "$env:APPDATA\PromptNotesManager\prompt_notes.db" -ErrorAction SilentlyContinue
+   ```
+2. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+3. شغّل التطبيق (`PromptNotesManager.App.exe` أو F5):
+   - نافذة بحجم الهاتف 420×780 في وسط الشاشة.
+   - عنوان: "مدير البرومبتات" بخط Tajawal.
+   - RTL: عنوان مركزي، Settings icon على اليمين.
+   - Search box بـ watermark "ابحث عن برومبت..." يختفي عند الكتابة.
+   - Category chips أفقية: الكل (مختارة، Primary fill)، المفضلة، البرمجة، الكتابة، التصميم، البحث، التسويق، الترجمة.
+   - Empty state معروض إذا DB فارغ.
+4. جرّب Resize النافذة — يجب ألا تنزل تحت 390×680 ولا تتجاوز 520×900.
+5. التحقق من البطاقات يتم في Stage 5 عند إضافة برومبت من الواجهة.
+
+**المرحلة التالية:** Stage 5 — Prompt CRUD UI (PromptEditorView بحالتي Add/Edit، PromptDetailsView، Delete confirmation، NavigationService يبدأ العمل بين الواجهات).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -472,6 +551,16 @@ Tajawal font  : source='pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal', t
 - **D-026**: **اللغة الافتراضية = العربية** (لأنه تطبيق عربي بالدرجة الأولى). إذا لم يُسجَّل أي `language` في Settings، يُحمَّل القاموس العربي و RTL.
 - **D-027**: **culture code = `ar` و `en`** (بدون توطين قُطْري `ar-IQ`/`en-US`). المحتوى محايد لهجياً، وكلا الـ code يتعامل معه `AppLanguageExtensions.FromCultureCode` بشكل forward-compatible (يبدأ بـ `ar`).
 
+### Stage 4 Decisions (2026-05-12)
+
+- **D-028**: **DynamicResource لا StaticResource** للألوان والـ Brushes والـ FontFamily. السبب: في Stage 7 سيُبدّل المستخدم Theme (light↔dark) في وقت التشغيل. `DynamicResource` يُعيد التطبيق على المرجع تلقائياً عند تغيير القاموس المدمج، بينما `StaticResource` يحرّر القيمة عند التحميل. الـ FontFamily أيضاً `DynamicResource` لأنه قد يتبدّل لاحقاً مع لغة جديدة (مثلاً Latin-only فولكلور إنكليزي صرف).
+- **D-029**: **PromptCard يستخدم `Tag={Binding ColorKey}` + Style.Triggers** بدل Converter من ColorKey→Brush. أبسط (لا code-behind إضافي)، XAML-only، ومعروف الأداء.
+- **D-030**: **الأيقونات صريحة `FlowDirection=LeftToRight`** على ستايل `IconPath`. الأشكال الهندسية (مغناطيس، سهم، كوب) لا يجب أن تنعكس عند RTL — أيقونات Settings/Search/Star/Pin/Plus محايدة بصرياً وعكسها قبيح.
+- **D-031**: **MainView كـ UserControl منفصل** عن MainWindow (وليس كل XAML داخل MainWindow). يدعم النموذج المعماري لـ NavigationService في Stage 5: ContentHost في الـ Window يحتوي على View واحد، يُبدَّل بين MainView/EditorView/DetailsView/SearchView/SettingsView بدون إنشاء نوافذ منفصلة.
+- **D-032**: **DI-resolve لـ MainViewModel من Code-Behind في `Loaded`** بدلاً من `d:DataContext` أو `DataContext={Binding ...}`. أبسط، عملي، ولا يحتاج DataContextProxy أو ViewModelLocator. Stage 5 سيبقي هذا الـ pattern وسيُضيف `INavigationService.NavigateTo<TViewModel>` كنقطة الدخول الموحّدة.
+- **D-033**: **`Window.Icon` فقط (ليس `<ApplicationIcon>`)** — يكفي لظهور أيقونة في title bar + taskbar أثناء التشغيل. أيقونة الـ exe النهائي (.ico) تُولَّد في Stage 10 Packager. K-001 يبقى مفتوحاً جزئياً.
+- **D-034**: **Logo.png كـ Empty State Image** بدل إنشاء svg/placeholder منفصل — يستخدم الأصل الموجود في Assets، يُكمّل branding، ولا يكلّف ملفات إضافية.
+
 ---
 
 ## 7. Known Issues
@@ -480,6 +569,10 @@ Tajawal font  : source='pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal', t
 
 - **K-001**: **ApplicationIcon (.ico)** — `Logo.png` موجود لكن `<ApplicationIcon>` في WPF يحتاج صيغة `.ico`. التحويل مؤجَّل إلى Stage 4 (Main UI Shell). حالياً يُترك `<ApplicationIcon>` غير مضبوط في الـ csproj؛ سيُستخدم Logo.png كـ Image داخل XAML فقط.
 - **K-002**: **ProduceReferenceAssembly = false في App** — .NET 10 SDK (المثبَّت 10.0.203) يفشل في إنتاج reference assembly لمشروع WPF بهدف `net8.0-windows` (`MSB3883 / FileNotFoundException: refint\PromptNotesManager.App.dll`). الحل المؤقت: `<ProduceReferenceAssembly>false</ProduceReferenceAssembly>` داخل `PromptNotesManager.App.csproj`. لا أثر سلبي لأن التنفيذيات لا تُستخدم كـ Reference. يُعاد تقييم هذا عند ترقية SDK أو إذا قرّرنا تثبيت SDK 8 محدداً عبر `global.json`.
+
+### Stage 4
+
+- **K-001 (تحديث)**: **ApplicationIcon (.ico)** — K-001 تم حلّه جزئياً في Stage 4 عبر `Window.Icon="pack://application:,,,/Assets/Logo.png"` (أيقونة شريط العنوان وشريط المهام أثناء التشغيل تعمل). أيقونة الـ exe النهائي قبل التشغيل لا تزال تتطلب صيغة .ico — مؤجَّل لـ Stage 10 (Packager) حيث سيُولَّد .ico من Logo.png ضمن خطوة build.
 
 ---
 

@@ -2,14 +2,30 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PromptNotesManager"
+             xmlns:conv="clr-namespace:PromptNotesManager.Converters"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
+
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Themes/Colors.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Themes/Typography.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Themes/Icons.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
 
             <!-- Tajawal — embedded font, no Windows install required.
                  The "#Tajawal" suffix is the family name reported by the TTF,
                  not the file name. -->
             <FontFamily x:Key="AppFontFamily">pack://application:,,,/Assets/Fonts/Tajawal/#Tajawal</FontFamily>
+
+            <!-- Shared visibility converters -->
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisible"
+                                            TrueValue="Visible"
+                                            FalseValue="Collapsed" />
+            <conv:BoolToVisibilityConverter x:Key="BoolToCollapsed"
+                                            TrueValue="Collapsed"
+                                            FalseValue="Visible" />
 
         </ResourceDictionary>
     </Application.Resources>

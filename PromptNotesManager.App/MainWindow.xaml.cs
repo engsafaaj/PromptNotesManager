@@ -14,23 +14,23 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // App.Services is populated in App.OnStartup before the window
-        // is created (StartupUri runs after OnStartup).
         var services = App.Services;
         if (services is null) return;
 
-        // Apply current FlowDirection — LocalizationService applies it on
-        // language change, but the window was created after the initial
-        // load so we sync once on Loaded.
+        // Sync FlowDirection from the localization service (it applies it to
+        // any already-open Windows; we set it here too in case this Window
+        // was created after the initial language load).
         var localization = services.GetRequiredService<ILocalizationService>();
         FlowDirection = localization.CurrentLanguage == AppLanguage.Arabic
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
 
-        var vm = services.GetRequiredService<MainViewModel>();
-        MainViewHost.DataContext = vm;
-        await vm.InitializeAsync();
+        // The Window binds to NavigationService.CurrentView; start by
+        // navigating to MainViewModel so something is shown immediately.
+        var navigation = services.GetRequiredService<INavigationService>();
+        DataContext = navigation;
+        navigation.NavigateTo<MainViewModel>();
     }
 }

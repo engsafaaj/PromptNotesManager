@@ -31,8 +31,13 @@ public partial class App : Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
 
-        // View models — transient so each view gets a fresh state when shown.
-        services.AddTransient<MainViewModel>();
+        // View models. MainViewModel is a singleton so its state (selected
+        // chip / search query / prompts list) survives navigating into
+        // the editor or details view and back. The other VMs are
+        // transient — each visit to add/edit/details starts fresh.
+        services.AddSingleton<MainViewModel>();
+        services.AddTransient<PromptEditorViewModel>();
+        services.AddTransient<PromptDetailsViewModel>();
 
         return services.BuildServiceProvider();
     }

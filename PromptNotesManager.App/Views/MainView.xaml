@@ -138,6 +138,19 @@
                 <ItemsControl ItemsSource="{Binding Prompts}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
+                            <Button Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="0"
+                                    Cursor="Hand"
+                                    HorizontalContentAlignment="Stretch"
+                                    Command="{Binding DataContext.OpenPromptCommand,
+                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Button.Template>
                             <Border Style="{StaticResource PromptCard}"
                                     Tag="{Binding ColorKey}">
                                 <Grid>
@@ -200,6 +213,7 @@
                                     </ItemsControl>
                                 </Grid>
                             </Border>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

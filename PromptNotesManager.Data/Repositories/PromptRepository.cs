@@ -286,7 +286,6 @@ public sealed class PromptRepository : IPromptRepository
             Body        = r.GetString(2),
             CategoryId  = r.IsDBNull(3) ? null : r.GetInt32(3),
             ColorKey    = r.GetString(4),
-            IsFavorite  = r.GetInt32(5) != 0,
             IsPinned    = r.GetInt32(6) != 0,
             CreatedAt   = ParseDate(r.GetString(7)),
             UpdatedAt   = ParseDate(r.GetString(8)),

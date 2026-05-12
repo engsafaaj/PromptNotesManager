@@ -510,6 +510,116 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-12 — Stage 5 — Completed ✅
+
+**ما تم إنجازه:**
+
+**NavigationService — تنفيذ كامل:**
+- `Services/NavigationService.cs` — يضيف `INotifyPropertyChanged` لـ `CurrentView` كي يربط معه `ContentControl` بـ DataBinding مباشر. `NavigateTo<TVM>(parameter)` يحلّ الـ VM من DI، يدفع الـ Current للـ history stack، يستدعي `InitializeAsync(parameter)`. `NavigateBack` يستخرج من stack ويُعيد الـ View السابق.
+
+**ViewModels جديدة:**
+- `ViewModels/PromptEditorViewModel.cs` (+ `EditorMode` enum: Add/Edit):
+  - وضع Add: نموذج فارغ، Yellow كلون افتراضي، التصنيف الأول كافتراضي.
+  - وضع Edit: يقبل `Prompt` كـ parameter ويُعبّئ كل الحقول (Title/Body/Category/Tags/ColorKey/IsFavorite/IsPinned).
+  - `SaveCommand` async مع validation (Title و Body غير فارغين)، يربط بـ `RaiseCanExecuteChanged` لتغييرات الحقول.
+  - `CancelCommand` يستدعي `NavigateBack` (نص الزر يتغيّر بين "إلغاء" و "تجاهل التغييرات" حسب الوضع).
+  - `PickColorCommand` يحدّث `ColorKey` ويعكس على المعاينة.
+  - `CharCount` خاصية محسوبة من `Body.Length` للعداد.
+  - يفصل Tags المُدخَلة على `,` و `،` العربية.
+- `ViewModels/PromptDetailsViewModel.cs`:
+  - يحمّل الـ `Prompt` كاملاً (مع Category + Tags) عبر `GetByIdAsync`.
+  - `BackCommand`, `CopyCommand` (يستدعي `Clipboard.SetText` + `RegisterUsageAsync`)، `EditCommand` (يحوّل إلى Editor بوضع Edit ويمرّر الـ Prompt)، `DeleteCommand` (يعرض MessageBox تأكيد ثم `SoftDeleteAsync` + `NavigateBack`)، `FavoriteCommand` و `PinCommand` كـ toggle مع تحديث DB فوراً.
+  - `CategoryName` متلوكل بحسب اللغة الحالية.
+
+**MainViewModel — تحديثات:**
+- يستهلك `INavigationService` كتبعية جديدة.
+- `AddPromptCommand` يستدعي `NavigateTo<PromptEditorViewModel>()` بلا parameter (= Add mode).
+- `OpenPromptCommand` جديد للبطاقات: يستدعي `NavigateTo<PromptDetailsViewModel>(prompt)`.
+- اشترك في `NavigationService.CurrentViewChanged`: عندما يصبح Main هو current view مرة أخرى (بعد NavigateBack من Editor/Details)، يستدعي `ReloadPromptsAsync` كي يُحدّث القائمة (يحفظ Chips والـ Search Query دون إعادة بنائهما).
+- `InitializeAsync` يتجنب إعادة تحميل Chips إذا كانت محمّلة سابقاً.
+
+**Views جديدة:**
+- `Views/PromptEditorView.xaml` (+ `.cs`):
+  - Header: Back arrow + عنوان ديناميكي (Add/Edit حسب `IsEditMode`) + معاينة لون مصغّرة 22×22 تستخدم `PromptCard.Style` نفسه.
+  - Form (ScrollViewer): Title TextBox، Category ComboBox، Tags TextBox، Body multi-line TextBox مع character count.
+  - Color picker: 6 دوائر pastel كأزرار، الإطار يتلوّن بـ Primary عند المختار.
+  - Edit-mode-only: Favorite + Pin checkbox.
+  - Footer: Cancel/Discard (Secondary) + Save/Update (Primary)، نصوص الأزرار تتغيّر حسب الوضع عبر `DataTrigger` على `IsEditMode`.
+- `Views/PromptDetailsView.xaml` (+ `.cs`):
+  - Header: Back + Title + Star toggle + Pin toggle (الأيقونات تتلوّن Primary عند التفعيل).
+  - Body: بطاقة كبيرة بلون الـ Prompt تعرض النص كاملاً.
+  - Meta grid: Category, Tags (WrapPanel pills), Created, Updated, UseCount.
+  - Footer: Copy (Primary، تأخذ المساحة) + Edit (Icon) + Delete (Icon أحمر).
+
+**DataTemplate-based navigation:**
+- `App.xaml` يحتوي 3 `<DataTemplate DataType="...VM" >` لكل VM تربطه بـ UserControl المناسب. ContentControl في MainWindow يستهلكها تلقائياً.
+
+**MainWindow (إعادة هيكلة):**
+- `MainWindow.xaml` يصبح shell نظيف: `<ContentControl Content="{Binding CurrentView}" />` فقط.
+- `MainWindow.xaml.cs` على `Loaded`: يضبط `FlowDirection` من `ILocalizationService`، يضع `DataContext = INavigationService` (الذي يطلق INPC على `CurrentView`)، ثم يستدعي `NavigateTo<MainViewModel>()` لبداية الـ shell.
+
+**App.xaml.cs — تحديثات DI:**
+- `MainViewModel` كـ **Singleton** (يحافظ على Chips/SelectedChip/SearchQuery عبر التنقّل).
+- `PromptEditorViewModel` و `PromptDetailsViewModel` كـ **Transient** (كل زيارة Add/Edit/Details تبدأ نظيفة).
+
+**التحقق البصري (UIA Automation):**
+- Empty state → Click "إضافة برومبت" → Editor (Add) فارغ يظهر ✅.
+- Fill Title/Tags/Body → Click "حفظ البرومبت" → NavigateBack → بطاقة جديدة Yellow تظهر في القائمة، FAB ظاهر ✅.
+- Click البطاقة → Details view مع كل metadata (Category=الكتابة، Tags، CreatedAt، UpdatedAt، UseCount=0) وأزرار Copy/Edit/Delete ✅.
+- Star/Pin toggles على Details تعمل (يتلوّنان Primary). Edit → ينتقل إلى Editor بوضع Edit. Delete → MessageBox تأكيد → soft-delete → NavigateBack إلى Main (الكرت يختفي).
+
+**الملفات المنشأة (4 جديدة):**
+
+```
+PromptNotesManager.App/
+├── ViewModels/
+│   ├── PromptEditorViewModel.cs   (210 سطر)
+│   └── PromptDetailsViewModel.cs  (140 سطر)
+└── Views/
+    ├── PromptEditorView.xaml (+ .xaml.cs)
+    └── PromptDetailsView.xaml (+ .xaml.cs)
+```
+
+**الملفات المعدَّلة:**
+- `App.xaml` — 3 DataTemplates للـ VM↔View mapping.
+- `App.xaml.cs` — تسجيل Editor/Details VMs، MainViewModel أصبح Singleton.
+- `MainWindow.xaml` — استبدال `<views:MainView/>` بـ `<ContentControl Content="{Binding CurrentView}"/>`.
+- `MainWindow.xaml.cs` — DataContext = INavigationService، استدعاء NavigateTo<MainViewModel>.
+- `Services/NavigationService.cs` — إضافة INotifyPropertyChanged + استبدال event-based بـ data-binding.
+- `ViewModels/MainViewModel.cs` — INavigationService كحقن، AddPromptCommand + OpenPromptCommand، اشتراك في CurrentViewChanged.
+- `Views/MainView.xaml` — البطاقات صارت أزرار قابلة للنقر (chrome-less Button wrapping للـ Border) مع OpenPromptCommand.
+- `agent.md` — Progress Log + Decisions.
+
+**كيفية الفحص اليدوي:**
+1. (اختياري) امسح DB لاختبار التدفق الكامل من الفراغ:
+   ```powershell
+   Remove-Item "$env:APPDATA\PromptNotesManager\prompt_notes.db" -ErrorAction SilentlyContinue
+   ```
+2. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+3. شغّل التطبيق:
+   - يظهر **Empty State**. اضغط **"إضافة برومبت"** أو الـ **FAB**.
+   - يفتح **Editor (Add mode)**: عنوان "برومبت جديد"، حقول فارغة، لون Yellow افتراضي.
+   - املأ العنوان والوسوم والنص. اختر لوناً مختلفاً (يتغيّر مربع المعاينة).
+   - اضغط **"حفظ البرومبت"** ⇒ يرجع لـ Main وتظهر بطاقة جديدة باللون المختار، FAB يظهر.
+   - اضغط البطاقة ⇒ تفتح **Details view**: العنوان + Star + Pin في الـ Header، البطاقة الكبيرة بالنص، Category/Tags/التواريخ/UseCount.
+   - اضغط **Star** أو **Pin** ⇒ الأيقونة تتلوّن Primary، التحديث يُحفظ في DB.
+   - اضغط **Copy** ⇒ النص يُنسخ للـ Clipboard، UseCount يزيد (سيظهر Toast في Stage 6).
+   - اضغط **Edit** (قلم رصاص) ⇒ يفتح **Editor (Edit mode)**: عنوان "تعديل البرومبت"، الحقول مملوءة، Favorite/Pin toggles ظاهرة. اضغط **"تحديث البرومبت"** أو **"تجاهل التغييرات"**.
+   - اضغط **Delete** (سلة أحمر) ⇒ MessageBox تأكيد "هل أنت متأكد...". OK ⇒ soft-delete + رجوع لـ Main + الكرت يختفي.
+4. في DB Browser تأكّد من جدول `Prompts`: الصفوف المحذوفة `IsDeleted=1` لكن ما زالت موجودة (soft delete).
+
+**ملاحظات:**
+- **MainViewModel Singleton** — متعمَّد: يحافظ على Chips والـ SearchQuery والـ SelectedChip بعد العودة من Editor/Details. لو كان Transient لخسر كل state عند كل navigation.
+- **Editor/Details Transient** — كل دخول إلى Editor (Add أو Edit) يبدأ بنموذج نظيف؛ كل دخول إلى Details يجلب البيانات من DB.
+- **CurrentViewChanged في MainViewModel** هو آلية auto-refresh: لا يحتاج أي طرف الإشارة إلى MainViewModel، يكفي أن يُغيّر NavigationService الـ CurrentView، فمتى أصبح Main current ثانية يُعيد تحميل القائمة.
+- **`Window.Title` خاصية WPF UIA** لا تظهر بشكل صحيح في UIA Tree عند ربطها بـ DynamicResource (تظهر أحياناً ToString لـ DataContext). لا تأثير على المستخدم — العنوان في chrome النظام صحيح؛ فقط UIA Tree يقرأها بشكل غير دقيق. لا حاجة للإصلاح.
+- **Card click عبر `Button + ControlTemplate><ContentPresenter/></ControlTemplate>`** يحافظ على الـ PromptCard كما هو (الظل، الحواف، اللون) لكن يجعل الـ Border قابلاً للنقر دون إضافة chrome على الزر.
+- **Delete confirmation = MessageBox** — مقبول لـ Stage 5؛ في Stage 8 (Polish) يُستبدل بـ Custom Dialog إذا لزم تحسين بصري.
+
+**المرحلة التالية:** Stage 6 — Search, Filter, Copy: ربط البحث الحقيقي (TextBox يُرسل لـ MainViewModel.SearchQuery)، فعّل فلاتر Chips بدل عرض كل القائمة، Toast Notification بصرية بعد النسخ، أيقونات Star/Pin على البطاقات يمكن toggleها مباشرة من القائمة، تتبّع LastUsedAt/UseCount عند النسخ.
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -560,6 +670,17 @@ PromptNotesManager.App/
 - **D-032**: **DI-resolve لـ MainViewModel من Code-Behind في `Loaded`** بدلاً من `d:DataContext` أو `DataContext={Binding ...}`. أبسط، عملي، ولا يحتاج DataContextProxy أو ViewModelLocator. Stage 5 سيبقي هذا الـ pattern وسيُضيف `INavigationService.NavigateTo<TViewModel>` كنقطة الدخول الموحّدة.
 - **D-033**: **`Window.Icon` فقط (ليس `<ApplicationIcon>`)** — يكفي لظهور أيقونة في title bar + taskbar أثناء التشغيل. أيقونة الـ exe النهائي (.ico) تُولَّد في Stage 10 Packager. K-001 يبقى مفتوحاً جزئياً.
 - **D-034**: **Logo.png كـ Empty State Image** بدل إنشاء svg/placeholder منفصل — يستخدم الأصل الموجود في Assets، يُكمّل branding، ولا يكلّف ملفات إضافية.
+
+### Stage 5 Decisions (2026-05-12)
+
+- **D-035**: **DataTemplate-based navigation** — `<DataTemplate DataType="...VM">` لكل ViewModel في `App.xaml`، و `ContentControl.Content` يرتبط بـ `NavigationService.CurrentView`. لا حاجة لـ Frame أو NavigationWindow. WPF يلتقط الـ DataTemplate تلقائياً عند تغيير الـ Content.
+- **D-036**: **`NavigationService` يطبّق `INotifyPropertyChanged`** — لتمكين WPF DataBinding المباشر مع `CurrentView`. سهّل كثيراً مقارنة بـ event-only API.
+- **D-037**: **MainViewModel = Singleton؛ Editor/Details = Transient** — Main يحافظ على حالة القائمة (Chips/Search/SelectedChip) عبر التنقّل (UX سيء لو ضاعت). Editor/Details يبدآن نظيفَين عند كل زيارة (لتجنّب التسرّب من جلسة سابقة).
+- **D-038**: **Auto-refresh عبر `CurrentViewChanged`** — MainViewModel يشترك في الحدث ويعيد تحميل القائمة عندما يصبح current view ثانية (بعد NavigateBack من Editor/Details). بسيط وموحَّد بدل تمرير "Saved" callbacks بين الـ VMs.
+- **D-039**: **Tag separators = `,` و `،` العربية** — يُقبل كلاهما عند إدخال الوسوم (StringSplit مع `TrimEntries` و `RemoveEmptyEntries`)، ثم Distinct بـ `OrdinalIgnoreCase`.
+- **D-040**: **Delete confirmation = MessageBox** قياسي. سهل، يدعم AR/EN، لا يحتاج Custom Dialog. سيُعاد تقييم في Stage 8 إن أردنا تنسيقاً موحَّداً مع البقية.
+- **D-041**: **Card click = chrome-less `Button` يحتوي الـ Border** — يحافظ على المظهر (ظل/لون/حواف) ويُكسبه behavior الـ Button (Hover/Press/Cursor/Focus/Keyboard) بدون ملف خاص.
+- **D-042**: **`Clipboard.SetText` في Details.CopyCommand** — استدعاء مباشر بدون Service abstraction لأنه نداء سطر واحد. عند الحاجة لـ Toast/Logging موحَّد في Stage 6 يُغلَّف بـ `IClipboardService`.
 
 ---
 

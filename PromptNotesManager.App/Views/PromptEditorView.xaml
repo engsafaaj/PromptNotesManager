@@ -1,0 +1,299 @@
+<UserControl x:Class="PromptNotesManager.Views.PromptEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PromptNotesManager.ViewModels"
+             xmlns:enums="clr-namespace:PromptNotesManager.Core.Enums;assembly=PromptNotesManager.Core"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DesignHeight="780"
+             d:DataContext="{d:DesignInstance Type=vm:PromptEditorViewModel, IsDesignTimeCreatable=False}"
+             Background="{DynamicResource BackgroundBrush}"
+             FontFamily="{DynamicResource AppFontFamily}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: back + title + color preview -->
+        <Grid Grid.Row="0" Margin="14,12,14,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0"
+                    Style="{StaticResource Button.Icon}"
+                    Command="{Binding CancelCommand}">
+                <Path Style="{StaticResource IconPath}"
+                      Data="{StaticResource Icon.Back}" />
+            </Button>
+
+            <TextBlock Grid.Column="1"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.WindowTitle}">
+                        <Setter Property="Text" Value="{DynamicResource Editor.AddTitle}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEditMode}" Value="True">
+                                <Setter Property="Text" Value="{DynamicResource Editor.EditTitle}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Tiny color preview swatch on the trailing edge -->
+            <Border Grid.Column="2"
+                    Width="22" Height="22"
+                    CornerRadius="6"
+                    BorderThickness="1"
+                    Tag="{Binding ColorKey}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource PromptCard}">
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Effect" Value="{x:Null}" />
+                    </Style>
+                </Border.Style>
+            </Border>
+        </Grid>
+
+        <!-- Form -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="14,4,14,4">
+            <StackPanel>
+
+                <!-- Title -->
+                <TextBlock Style="{StaticResource Text.Muted}"
+                           Text="{DynamicResource Editor.PromptTitle}"
+                           Margin="0,8,0,4" />
+                <TextBox Style="{StaticResource TextBox.Default}"
+                         Text="{Binding PromptTitle, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                         Height="38" />
+
+                <!-- Category -->
+                <TextBlock Style="{StaticResource Text.Muted}"
+                           Text="{DynamicResource Editor.Category}"
+                           Margin="0,12,0,4" />
+                <ComboBox ItemsSource="{Binding Categories}"
+                          SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                          FontFamily="{DynamicResource AppFontFamily}"
+                          FontSize="{StaticResource FontSize.BodyLg}"
+                          Height="38"
+                          Padding="10,4">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding NameAr}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- Tags -->
+                <TextBlock Style="{StaticResource Text.Muted}"
+                           Text="{DynamicResource Editor.Tags}"
+                           Margin="0,12,0,4" />
+                <TextBox Style="{StaticResource TextBox.Default}"
+                         Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                         Height="38" />
+
+                <!-- Body -->
+                <Grid Margin="0,12,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Editor.Body}" />
+                    <TextBlock Grid.Column="1"
+                               Style="{StaticResource Text.Caption}"
+                               Text="{Binding CharCount, StringFormat=N0}" />
+                </Grid>
+                <TextBox Style="{StaticResource TextBox.Default}"
+                         Text="{Binding Body, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalContentAlignment="Top"
+                         MinHeight="160"
+                         MaxHeight="240"
+                         VerticalScrollBarVisibility="Auto" />
+
+                <!-- Color picker -->
+                <TextBlock Style="{StaticResource Text.Muted}"
+                           Text="{DynamicResource Editor.NoteColor}"
+                           Margin="0,12,0,6" />
+                <ItemsControl ItemsSource="{Binding Colors}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type enums:NoteColor}">
+                            <Button Style="{StaticResource Button.Icon}"
+                                    Width="34" Height="34"
+                                    Margin="0,0,8,0"
+                                    Command="{Binding DataContext.PickColorCommand,
+                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Border CornerRadius="999"
+                                        Width="22" Height="22"
+                                        BorderThickness="2">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background"  Value="{DynamicResource NoteYellowBrush}" />
+                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="Green">
+                                                    <Setter Property="Background" Value="{DynamicResource NoteGreenBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="Purple">
+                                                    <Setter Property="Background" Value="{DynamicResource NotePurpleBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="Blue">
+                                                    <Setter Property="Background" Value="{DynamicResource NoteBlueBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="Pink">
+                                                    <Setter Property="Background" Value="{DynamicResource NotePinkBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="Orange">
+                                                    <Setter Property="Background" Value="{DynamicResource NoteOrangeBrush}" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Yellow" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Yellow" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Green" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Green" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Purple" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Purple" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Blue" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Blue" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Pink" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Pink" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding}" Value="Orange" />
+                                                        <Condition Binding="{Binding DataContext.SelectedColor,
+                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Orange" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Favorite / Pin toggles (visible only in Edit mode where the prompt already exists) -->
+                <StackPanel Margin="0,12,0,4"
+                            Visibility="{Binding IsEditMode, Converter={StaticResource BoolToVisible}}">
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Style="{StaticResource Text.Body}"
+                                   Text="{DynamicResource Editor.Favorite}"
+                                   VerticalAlignment="Center" />
+                        <CheckBox Grid.Column="1"
+                                  IsChecked="{Binding IsFavorite, Mode=TwoWay}"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Style="{StaticResource Text.Body}"
+                                   Text="{DynamicResource Editor.PinToTop}"
+                                   VerticalAlignment="Center" />
+                        <CheckBox Grid.Column="1"
+                                  IsChecked="{Binding IsPinned, Mode=TwoWay}"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer: Save / Cancel -->
+        <Grid Grid.Row="2" Margin="14,8,14,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0"
+                    Command="{Binding CancelCommand}"
+                    MinWidth="96">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                        <Setter Property="Content" Value="{DynamicResource Common.Cancel}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEditMode}" Value="True">
+                                <Setter Property="Content" Value="{DynamicResource Common.Discard}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+
+            <Button Grid.Column="2"
+                    Command="{Binding SaveCommand}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+                        <Setter Property="Content" Value="{DynamicResource Editor.SaveButton}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEditMode}" Value="True">
+                                <Setter Property="Content" Value="{DynamicResource Editor.UpdateButton}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

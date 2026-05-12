@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:views="clr-namespace:PromptNotesManager.Views"
         mc:Ignorable="d"
         Title="{DynamicResource App.Title}"
         Icon="pack://application:,,,/Assets/Logo.png"
@@ -16,10 +15,8 @@
         MinWidth="390" MinHeight="680"
         MaxWidth="520" MaxHeight="900">
 
-    <!-- The window is a thin host. NavigationService will swap views into
-         ContentHost in later stages; for Stage 4 the MainView is hard-wired
-         and receives its DataContext from a code-behind DI lookup. -->
-    <Grid x:Name="ContentHost">
-        <views:MainView x:Name="MainViewHost" />
-    </Grid>
+    <!-- ContentControl hosts whatever ViewModel NavigationService.CurrentView
+         resolves to; DataTemplates in App.xaml pick the matching UserControl
+         (Main / Editor / Details). -->
+    <ContentControl Content="{Binding CurrentView}" />
 </Window>

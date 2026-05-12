@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PromptNotesManager"
              xmlns:conv="clr-namespace:PromptNotesManager.Converters"
+             xmlns:vm="clr-namespace:PromptNotesManager.ViewModels"
+             xmlns:views="clr-namespace:PromptNotesManager.Views"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
@@ -26,6 +28,20 @@
             <conv:BoolToVisibilityConverter x:Key="BoolToCollapsed"
                                             TrueValue="Collapsed"
                                             FalseValue="Visible" />
+
+            <!-- ViewModel -> View mapping for NavigationService.
+                 The ContentControl in MainWindow renders whatever VM
+                 NavigationService.CurrentView returns; these templates
+                 pick the matching UserControl. -->
+            <DataTemplate DataType="{x:Type vm:MainViewModel}">
+                <views:MainView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PromptEditorViewModel}">
+                <views:PromptEditorView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PromptDetailsViewModel}">
+                <views:PromptDetailsView />
+            </DataTemplate>
 
         </ResourceDictionary>
     </Application.Resources>

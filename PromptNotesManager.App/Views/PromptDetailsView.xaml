@@ -1,0 +1,217 @@
+<UserControl x:Class="PromptNotesManager.Views.PromptDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PromptNotesManager.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DesignHeight="780"
+             d:DataContext="{d:DesignInstance Type=vm:PromptDetailsViewModel, IsDesignTimeCreatable=False}"
+             Background="{DynamicResource BackgroundBrush}"
+             FontFamily="{DynamicResource AppFontFamily}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: back + title + favorite/pin toggles -->
+        <Grid Grid.Row="0" Margin="14,12,14,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0"
+                    Style="{StaticResource Button.Icon}"
+                    Command="{Binding BackCommand}">
+                <Path Style="{StaticResource IconPath}"
+                      Data="{StaticResource Icon.Back}" />
+            </Button>
+
+            <TextBlock Grid.Column="1"
+                       Style="{StaticResource Text.WindowTitle}"
+                       Text="{Binding Prompt.Title}"
+                       TextTrimming="CharacterEllipsis"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Margin="8,0" />
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource Button.Icon}"
+                    ToolTip="{DynamicResource Editor.Favorite}"
+                    Command="{Binding FavoriteCommand}">
+                <Path Data="{StaticResource Icon.Star}">
+                    <Path.Style>
+                        <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Button>
+
+            <Button Grid.Column="3"
+                    Style="{StaticResource Button.Icon}"
+                    ToolTip="{DynamicResource Editor.PinToTop}"
+                    Command="{Binding PinCommand}">
+                <Path Data="{StaticResource Icon.Pin}">
+                    <Path.Style>
+                        <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Button>
+        </Grid>
+
+        <!-- Body card + meta -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="14,4,14,4">
+            <StackPanel>
+
+                <!-- Large color-keyed card showing the full body -->
+                <Border Style="{StaticResource PromptCard}"
+                        Tag="{Binding Prompt.ColorKey}"
+                        Margin="0,4,0,16">
+                    <TextBlock Style="{StaticResource Text.Body}"
+                               Text="{Binding Prompt.Body}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Meta: category + tags + dates + use count -->
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Editor.Category}"
+                               Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1"
+                               Style="{StaticResource Text.Body}"
+                               Text="{Binding CategoryName}" />
+                </Grid>
+
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Editor.Tags}"
+                               Margin="0,0,8,0" />
+                    <ItemsControl Grid.Column="1"
+                                  ItemsSource="{Binding Prompt.Tags}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TagPill}">
+                                    <TextBlock Style="{StaticResource Text.Caption}"
+                                               Text="{Binding Name}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Details.CreatedAt}"
+                               Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1"
+                               Style="{StaticResource Text.Body}"
+                               Text="{Binding Prompt.CreatedAt, StringFormat=yyyy-MM-dd HH:mm}" />
+                </Grid>
+
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Details.UpdatedAt}"
+                               Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1"
+                               Style="{StaticResource Text.Body}"
+                               Text="{Binding Prompt.UpdatedAt, StringFormat=yyyy-MM-dd HH:mm}" />
+                </Grid>
+
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Style="{StaticResource Text.Muted}"
+                               Text="{DynamicResource Details.UseCount}"
+                               Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1"
+                               Style="{StaticResource Text.Body}"
+                               Text="{Binding Prompt.UseCount}" />
+                </Grid>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer: Copy (primary) + Edit + Delete -->
+        <Grid Grid.Row="2" Margin="14,8,14,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0"
+                    Style="{StaticResource Button.Primary}"
+                    Content="{DynamicResource Details.CopyPrompt}"
+                    Command="{Binding CopyCommand}" />
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource Button.Icon}"
+                    ToolTip="{DynamicResource Common.Edit}"
+                    Command="{Binding EditCommand}">
+                <Path Style="{StaticResource IconPath}"
+                      Data="{StaticResource Icon.Edit}" />
+            </Button>
+
+            <Button Grid.Column="4"
+                    Style="{StaticResource Button.Icon}"
+                    ToolTip="{DynamicResource Common.Delete}"
+                    Command="{Binding DeleteCommand}">
+                <Path Style="{StaticResource IconPath}"
+                      Data="{StaticResource Icon.Trash}"
+                      Stroke="{DynamicResource ErrorBrush}" />
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

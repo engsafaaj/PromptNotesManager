@@ -620,6 +620,89 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-12 — Stage 6 — Completed ✅
+
+**ما تم إنجازه:**
+
+**Toast Notification:**
+- `Core/Interfaces/IToastService.cs` — Interface مع `Show(message, duration?)` و `event ToastRequested` و `record ToastMessage(string Message, TimeSpan Duration)`.
+- `App/Services/ToastService.cs` — تنفيذ خفيف: يطلق الحدث؛ المستهلك (UI) هو من يعرض.
+- `App/Controls/ToastHost.xaml` (+ `.cs`) — UserControl يستمع لحدث `ToastRequested`، يعرض pill داكن (`#111827` / أبيض، حواف 999 px) مع `SoftShadow`. الـ animation: fade-in + slide-up خلال 160ms، انتظار حسب الـ duration (افتراضي 2s)، ثم fade-out + slide-down خلال 220ms. CubicEase لانسيابية أنعم. `IsHitTestVisible=False` كي لا يحجب المحتوى تحته.
+- `MainWindow.xaml` — يضع `<controls:ToastHost />` كطبقة overlay فوق الـ `ContentControl` داخل Grid.
+- `App.xaml.cs` — تسجيل `IToastService` كـ Singleton.
+
+**Per-card commands في MainViewModel:**
+- `CopyPromptCommand` — يأخذ `Prompt`، يستدعي `Clipboard.SetText(Body)`، ثم `IPromptRepository.RegisterUsageAsync(id)` (يبصم LastUsedAt + يزيد UseCount)، ثم `IToastService.Show(localized "Toast.Copied")`. التعامل مع استثناءات Clipboard (أحياناً قفل من تطبيق آخر).
+- `ToggleFavoriteCommand` — يقلب `IsFavorite`، يحفظ DB، إذا كان الـ Favorite chip مختاراً يُعيد تحميل القائمة كاملةً (الصف قد يغادرها). وإلا يستبدل العنصر في `Prompts` لتجنّب التحريك البصري.
+- `TogglePinCommand` — يقلب `IsPinned`، يحفظ، يعيد تحميل القائمة كاملةً (ORDER BY p.IsPinned DESC يحرّك الكرت).
+- `Clipboard.SetText` كنداء مباشر — لا حاجة لـ `IClipboardService` (D-042 من Stage 5).
+
+**Details Copy → Toast:**
+- `PromptDetailsViewModel.CopyAsync` يستدعي الآن `_toast.Show("Toast.Copied")` ويحدّث UseCount محلياً (يطلق `Prompt` change).
+
+**Card UI updates:**
+- Star icon → الآن داخل `Button.Icon` مع `ToggleFavoriteCommand` و `CommandParameter={Binding}`. حواف Path تتبدّل بين خطي (افتراضي) و filled Primary حسب `IsFavorite` عبر `DataTrigger`.
+- Pin icon → نفس النمط مع `TogglePinCommand`.
+- Per-card **Copy button** جديد في Row 2 (نفس صف الـ Tags). pill صغير بـ icon Copy + نص "نسخ" / "Copy"، يُحجَّز في الزاوية المتعقّبة (Trailing-edge). نقره يفعّل `CopyPromptCommand`.
+- WPF يتعامل تلقائياً مع تداخل الأزرار: نقر على Star/Pin/Copy داخل البطاقة لا ينقل للحدث الخارجي (`OpenPromptCommand`)، لأن WPF Button يستهلك الحدث.
+
+**البحث والفلاتر:**
+- البحث: `MainViewModel.SearchQuery` مربوط بـ `TextBox.Text` (TwoWay + UpdateSourceTrigger=PropertyChanged) منذ Stage 4 — تم التحقق منه يعمل (يستدعي `ReloadPromptsAsync` على كل تغيير). البحث يطابق `Title` أو `Body` أو أي وسم (`PromptRepository.SearchInternalAsync`).
+- الفلاتر: Chips تختار `PromptFilterMode` (All/Favorite) عبر `SelectedChip` — تم التحقق منه يعمل، يستدعي إعادة تحميل القائمة.
+- LastUsedAt + UseCount: يُحدَّثان مع كل نسخة (`RegisterUsageAsync` في repo، يُستدعى من MainViewModel و PromptDetailsViewModel).
+
+**التحقق البصري (UIA):**
+- إنشاء برومبت، عودة للقائمة ⇒ الكرت يظهر مع Star + Pin (status) + Copy button.
+- نقر **Copy** ⇒ يظهر Toast دكنّ في أسفل النافذة: **"تم نسخ البرومبت إلى الحافظة"** ⇒ يختفي تلقائياً بعد ~2 ثانية.
+- نقر **Star**/**Pin** على البطاقة ⇒ الأيقونة تتلوّن Primary، البطاقة قد تتحرّك للأعلى (Pin) أو تخرج من الفلتر (Favorite chip مختار).
+
+**الملفات المنشأة (4):**
+```
+PromptNotesManager.Core/
+└── Interfaces/IToastService.cs
+
+PromptNotesManager.App/
+├── Services/ToastService.cs
+└── Controls/
+    ├── ToastHost.xaml
+    └── ToastHost.xaml.cs
+```
+
+**الملفات المعدَّلة:**
+- `App.xaml.cs` — تسجيل `IToastService` كـ Singleton.
+- `MainWindow.xaml` — Grid مع `ContentControl` + `ToastHost` overlay.
+- `ViewModels/MainViewModel.cs` — `IToastService` كحقن، 3 commands جديدة، منطق refresh للـ Favorite/Pin toggles.
+- `ViewModels/PromptDetailsViewModel.cs` — `IToastService` كحقن، Toast بعد Copy.
+- `Views/MainView.xaml` — Star/Pin أزرار toggle، Copy button جديد في صف الـ Tags.
+- `agent.md` — Progress Log + Decisions.
+
+**الملفات المحذوفة:**
+- `PromptNotesManager.App/Controls/.gitkeep`
+
+**كيفية الفحص اليدوي:**
+1. (اختياري) امسح DB: `Remove-Item "$env:APPDATA\PromptNotesManager\prompt_notes.db" -EA SilentlyContinue`.
+2. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+3. شغّل التطبيق:
+   - أضف 2-3 برومبتات (للتجربة).
+   - **البحث**: اكتب في حقل البحث كلمة من Title/Body/Tag ⇒ القائمة تتحدّث فورياً.
+   - **الفلاتر**: اضغط **المفضلة** chip ⇒ تظهر فقط البرومبتات `IsFavorite=1` (افتح Details لكرت وفعّل النجمة، عُد، اضغط المفضلة).
+   - **Star على الكرت**: اضغطها ⇒ تتلوّن أزرق (Primary)؛ اضغطها ثانية لإلغاء التفضيل.
+   - **Pin على الكرت**: اضغطها ⇒ الكرت يقفز لأعلى القائمة، الأيقونة Primary.
+   - **Copy على الكرت**: اضغطها ⇒ Toast يظهر في أسفل النافذة "تم نسخ البرومبت إلى الحافظة"، يختفي بعد ثانيتين. UseCount يزيد في الـ DB (تأكد عبر DB Browser).
+   - **Details view → Copy**: Toast يظهر هناك أيضاً.
+
+**ملاحظات:**
+- **`IsHitTestVisible=False` على ToastHost** كي لا يحجب نقرات المستخدم تحته (الـ FAB في الزاوية مثلاً).
+- **Toast Pill داكن** (#111827) وليس Primary blue — قراره: لون محايد لا يتعارض مع باقي الأزرار، ومتسق مع Material/Fluent Snackbar styles.
+- **Animation: 160ms in / 220ms out** — قياسي UX (250ms كحد أقصى يبدو طبيعياً).
+- **Toast Singleton** يتعامل مع أي ViewModel يحقنه؛ ToastHost (UserControl Singleton لأنه instance واحد في MainWindow) يستمع للحدث.
+- **Auto-refresh الـ Favorite filter**: إذا كان الـ Favorite chip مختاراً وألغى المستخدم تفضيل عنصر، الصف يجب أن يختفي. لذلك نعيد التحميل بدل الـ in-place update.
+- **Pin toggle دائماً يعيد التحميل**: لأن ORDER BY p.IsPinned DESC يحرّك الترتيب.
+
+**المرحلة التالية:** Stage 7 — Settings & Data Tools: SettingsView (الثيم Light/Dark، اللغة AR/EN، تصدير/استيراد JSON، Backup DB، Always on top، Start with Windows، Minimize to tray حسب الإمكان).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -681,6 +764,16 @@ PromptNotesManager.App/
 - **D-040**: **Delete confirmation = MessageBox** قياسي. سهل، يدعم AR/EN، لا يحتاج Custom Dialog. سيُعاد تقييم في Stage 8 إن أردنا تنسيقاً موحَّداً مع البقية.
 - **D-041**: **Card click = chrome-less `Button` يحتوي الـ Border** — يحافظ على المظهر (ظل/لون/حواف) ويُكسبه behavior الـ Button (Hover/Press/Cursor/Focus/Keyboard) بدون ملف خاص.
 - **D-042**: **`Clipboard.SetText` في Details.CopyCommand** — استدعاء مباشر بدون Service abstraction لأنه نداء سطر واحد. عند الحاجة لـ Toast/Logging موحَّد في Stage 6 يُغلَّف بـ `IClipboardService`.
+
+### Stage 6 Decisions (2026-05-12)
+
+- **D-043**: **Toast = Pull-based event** — `IToastService` يطلق `ToastRequested`، و `ToastHost` UserControl يستمع ويعرض. الـ Service بسيط (4 سطور) و الـ Host يختار طريقة العرض/الـ animation. لا حاجة لـ MVVM intermediary. (راجع `ToastHost.xaml.cs`.)
+- **D-044**: **Toast UserControl singleton على مستوى MainWindow** — لا overlay لكل View؛ بل overlay واحد يعرض رسائل من أي مصدر. `IsHitTestVisible=False` كي لا يمتص نقرات المستخدم.
+- **D-045**: **Toast Pill داكن** (`#111827` / White) بدل Primary blue. قرار بصري: محايد عبر الأوضاع، متسق مع Material Snackbar و Fluent Toast.
+- **D-046**: **Animation durations: 160ms in / 220ms out + 2s دفعة افتراضية** — قياسي UX قصير وغير مزعج. CubicEase للحركة الناعمة.
+- **D-047**: **Card-level Copy button عوضاً عن Toolbar علوي** — يطابق تصميم mockup، أسرع للوصول لكل برومبت بشكل مستقل، يجنّب الالتباس "أي برومبت يُنسخ؟".
+- **D-048**: **Star/Pin أزرار toggle مباشرة في الكرت** بدل status icons فقط — الأيقونات تتلوّن Primary عند التفعيل، نقرة واحدة تقلب الحالة. سرعة أكبر للمستخدم بدل فتح Details. الـ Button.Icon style يستهلك حدث النقر فلا ينتقل للـ outer card Button (لا يفتح Details بالخطأ).
+- **D-049**: **Pin toggle = reload كامل القائمة** — لأن ORDER BY يحرّك الكرت. **Favorite toggle داخل Favorite chip = reload** كي يختفي الصف غير المفضّل. Favorite toggle في باقي الأحوال = استبدال موضعي (in-place) لتجنّب الـ flicker.
 
 ---
 

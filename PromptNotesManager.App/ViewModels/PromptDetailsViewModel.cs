@@ -10,17 +10,20 @@ public sealed class PromptDetailsViewModel : ViewModelBase
     private readonly IPromptRepository _prompts;
     private readonly INavigationService _navigation;
     private readonly ILocalizationService _localization;
+    private readonly IToastService _toast;
 
     private Prompt? _prompt;
 
     public PromptDetailsViewModel(
         IPromptRepository prompts,
         INavigationService navigation,
-        ILocalizationService localization)
+        ILocalizationService localization,
+        IToastService toast)
     {
         _prompts = prompts;
         _navigation = navigation;
         _localization = localization;
+        _toast = toast;
 
         BackCommand     = new RelayCommand(_navigation.NavigateBack);
         CopyCommand     = new AsyncRelayCommand(CopyAsync, () => _prompt is not null);
@@ -103,11 +106,13 @@ public sealed class PromptDetailsViewModel : ViewModelBase
         {
             Clipboard.SetText(_prompt.Body);
             await _prompts.RegisterUsageAsync(_prompt.Id);
-            // Toast wiring lands in Stage 6.
+            _prompt.UseCount += 1;
+            OnPropertyChanged(nameof(Prompt));
+            _toast.Show(_localization.Get("Toast.Copied"));
         }
         catch
         {
-            // Clipboard can intermittently fail on Windows — ignore here, Stage 6 surfaces this.
+            // Clipboard occasionally fails when another app holds it; silently retry-able.
         }
     }
 

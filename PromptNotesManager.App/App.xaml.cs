@@ -30,6 +30,7 @@ public partial class App : Application
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IToastService, ToastService>();
 
         // View models. MainViewModel is a singleton so its state (selected
         // chip / search query / prompts list) survives navigating into

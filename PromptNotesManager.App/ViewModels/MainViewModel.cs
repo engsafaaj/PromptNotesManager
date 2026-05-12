@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using PromptNotesManager.Core.Enums;
 using PromptNotesManager.Core.Interfaces;
 using PromptNotesManager.Core.Models;
@@ -11,6 +12,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ICategoryRepository _categories;
     private readonly ILocalizationService _localization;
     private readonly INavigationService _navigation;
+    private readonly IToastService _toast;
 
     private CategoryChipViewModel? _selectedChip;
     private string _searchQuery = string.Empty;
@@ -19,19 +21,24 @@ public sealed class MainViewModel : ViewModelBase
         IPromptRepository prompts,
         ICategoryRepository categories,
         ILocalizationService localization,
-        INavigationService navigation)
+        INavigationService navigation,
+        IToastService toast)
     {
         _prompts = prompts;
         _categories = categories;
         _localization = localization;
         _navigation = navigation;
+        _toast = toast;
 
-        SelectChipCommand  = new RelayCommand<CategoryChipViewModel>(SelectChip);
-        AddPromptCommand   = new RelayCommand(() => _navigation.NavigateTo<PromptEditorViewModel>());
-        OpenPromptCommand  = new RelayCommand<Prompt>(p =>
+        SelectChipCommand    = new RelayCommand<CategoryChipViewModel>(SelectChip);
+        AddPromptCommand     = new RelayCommand(() => _navigation.NavigateTo<PromptEditorViewModel>());
+        OpenPromptCommand    = new RelayCommand<Prompt>(p =>
         {
             if (p is not null) _navigation.NavigateTo<PromptDetailsViewModel>(p);
         });
+        CopyPromptCommand     = new RelayCommand<Prompt>(p => _ = CopyAsync(p));
+        ToggleFavoriteCommand = new RelayCommand<Prompt>(p => _ = ToggleFavoriteAsync(p));
+        TogglePinCommand      = new RelayCommand<Prompt>(p => _ = TogglePinAsync(p));
 
         _localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         _navigation.CurrentViewChanged += OnNavigationChanged;
@@ -65,6 +72,9 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand<CategoryChipViewModel> SelectChipCommand { get; }
     public RelayCommand AddPromptCommand { get; }
     public RelayCommand<Prompt> OpenPromptCommand { get; }
+    public RelayCommand<Prompt> CopyPromptCommand { get; }
+    public RelayCommand<Prompt> ToggleFavoriteCommand { get; }
+    public RelayCommand<Prompt> TogglePinCommand { get; }
 
     public override async Task InitializeAsync(object? parameter = null)
     {
@@ -129,11 +139,54 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsEmpty));
     }
 
+    private async Task CopyAsync(Prompt? p)
+    {
+        if (p is null) return;
+        try
+        {
+            Clipboard.SetText(p.Body);
+            await _prompts.RegisterUsageAsync(p.Id);
+            p.UseCount += 1;
+            _toast.Show(_localization.Get("Toast.Copied"));
+        }
+        catch
+        {
+            // Clipboard occasionally locked by another app; silently retryable.
+        }
+    }
+
+    private async Task ToggleFavoriteAsync(Prompt? p)
+    {
+        if (p is null) return;
+        p.IsFavorite = !p.IsFavorite;
+        await _prompts.SetFavoriteAsync(p.Id, p.IsFavorite);
+        // If the Favorite filter is active, the row may drop out / appear; refresh.
+        if (SelectedChip?.Kind == ChipKind.FavoriteCategory)
+            await ReloadPromptsAsync();
+        else
+            ReplaceInList(p);
+    }
+
+    private async Task TogglePinAsync(Prompt? p)
+    {
+        if (p is null) return;
+        p.IsPinned = !p.IsPinned;
+        await _prompts.SetPinnedAsync(p.Id, p.IsPinned);
+        // Pin order changed — re-fetch so pinned items float to the top.
+        await ReloadPromptsAsync();
+    }
+
+    private void ReplaceInList(Prompt p)
+    {
+        var idx = -1;
+        for (var i = 0; i < Prompts.Count; i++)
+            if (Prompts[i].Id == p.Id) { idx = i; break; }
+        if (idx < 0) return;
+        Prompts[idx] = p;
+    }
+
     private async void OnNavigationChanged(object? sender, EventArgs e)
     {
-        // When we become the current view again (e.g. after editor save +
-        // NavigateBack), refresh the prompts list so new/edited/deleted
-        // rows show up. Chips are loaded once and don't need to re-fetch.
         if (_navigation.CurrentView == this && Chips.Count > 0)
             await ReloadPromptsAsync();
     }

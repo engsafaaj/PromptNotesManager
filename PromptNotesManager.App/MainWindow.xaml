@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:controls="clr-namespace:PromptNotesManager.Controls"
         mc:Ignorable="d"
         Title="{DynamicResource App.Title}"
         Icon="pack://application:,,,/Assets/Logo.png"
@@ -15,8 +16,11 @@
         MinWidth="390" MinHeight="680"
         MaxWidth="520" MaxHeight="900">
 
-    <!-- ContentControl hosts whatever ViewModel NavigationService.CurrentView
-         resolves to; DataTemplates in App.xaml pick the matching UserControl
-         (Main / Editor / Details). -->
-    <ContentControl Content="{Binding CurrentView}" />
+    <Grid>
+        <!-- Whatever the NavigationService is rendering right now. -->
+        <ContentControl Content="{Binding CurrentView}" />
+
+        <!-- Toast overlay sits above all views and absorbs no hit-tests. -->
+        <controls:ToastHost />
+    </Grid>
 </Window>

@@ -164,7 +164,8 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <!-- Title + star/pin row -->
+                                    <!-- Title + star/pin row. Star and Pin are clickable
+                                         toggles that override the outer card-click. -->
                                     <TextBlock Grid.Row="0" Grid.Column="0"
                                                Style="{StaticResource Text.CardTitle}"
                                                Text="{Binding Title}"
@@ -173,16 +174,46 @@
                                                 Orientation="Horizontal"
                                                 VerticalAlignment="Top"
                                                 Margin="8,0,0,0">
-                                        <Path Style="{StaticResource IconPath.Filled}"
-                                              Data="{StaticResource Icon.Star}"
-                                              Width="16" Height="16"
-                                              Margin="2,0"
-                                              Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisible}}" />
-                                        <Path Style="{StaticResource IconPath.Filled}"
-                                              Data="{StaticResource Icon.Pin}"
-                                              Width="16" Height="16"
-                                              Margin="2,0"
-                                              Visibility="{Binding IsPinned, Converter={StaticResource BoolToVisible}}" />
+                                        <Button Style="{StaticResource Button.Icon}"
+                                                Width="26" Height="26" Padding="3"
+                                                Command="{Binding DataContext.ToggleFavoriteCommand,
+                                                          RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Path Data="{StaticResource Icon.Star}">
+                                                <Path.Style>
+                                                    <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                                                        <Setter Property="Width"  Value="16" />
+                                                        <Setter Property="Height" Value="16" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                <Setter Property="Fill"   Value="{DynamicResource PrimaryBrush}" />
+                                                                <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                        </Button>
+                                        <Button Style="{StaticResource Button.Icon}"
+                                                Width="26" Height="26" Padding="3"
+                                                Command="{Binding DataContext.TogglePinCommand,
+                                                          RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Path Data="{StaticResource Icon.Pin}">
+                                                <Path.Style>
+                                                    <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                                                        <Setter Property="Width"  Value="16" />
+                                                        <Setter Property="Height" Value="16" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                                <Setter Property="Fill"   Value="{DynamicResource PrimaryBrush}" />
+                                                                <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                        </Button>
                                     </StackPanel>
 
                                     <!-- Body preview (3-line clamp) -->
@@ -194,23 +225,72 @@
                                                MaxHeight="60"
                                                Margin="0,8,0,8" />
 
-                                    <!-- Tag pills row -->
-                                    <ItemsControl Grid.Row="2" Grid.ColumnSpan="2"
-                                                  ItemsSource="{Binding Tags}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Style="{StaticResource TagPill}">
-                                                    <TextBlock Style="{StaticResource Text.Caption}"
-                                                               Text="{Binding Name}" />
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <!-- Tag pills row + Copy button on the trailing edge -->
+                                    <Grid Grid.Row="2" Grid.ColumnSpan="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ItemsControl Grid.Column="0"
+                                                      ItemsSource="{Binding Tags}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource TagPill}">
+                                                        <TextBlock Style="{StaticResource Text.Caption}"
+                                                                   Text="{Binding Name}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Button Grid.Column="1"
+                                                VerticalAlignment="Bottom"
+                                                Margin="8,0,0,0"
+                                                Padding="10,4"
+                                                Cursor="Hand"
+                                                BorderThickness="1"
+                                                BorderBrush="{DynamicResource BorderStrongBrush}"
+                                                Background="{DynamicResource SurfaceBrush}"
+                                                Foreground="{DynamicResource TextBrush}"
+                                                FontFamily="{DynamicResource AppFontFamily}"
+                                                FontSize="{StaticResource FontSize.Caption}"
+                                                Content="{DynamicResource Common.Copy}"
+                                                Command="{Binding DataContext.CopyPromptCommand,
+                                                          RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Root"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            CornerRadius="999">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    VerticalAlignment="Center"
+                                                                    Margin="{TemplateBinding Padding}">
+                                                            <Path Style="{StaticResource IconPath}"
+                                                                  Data="{StaticResource Icon.Copy}"
+                                                                  Width="12" Height="12"
+                                                                  StrokeThickness="1.6"
+                                                                  Margin="0,0,4,0" />
+                                                            <ContentPresenter VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Root" Property="Background"
+                                                                    Value="{DynamicResource BackgroundBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </Grid>
                                 </Grid>
                             </Border>
                             </Button>

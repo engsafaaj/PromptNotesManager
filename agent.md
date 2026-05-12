@@ -890,6 +890,126 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-12 — Stage 9 — Completed ✅
+
+**ما تم إنجازه:**
+
+- **Velopack 0.0.942** أُضيف إلى `PromptNotesManager.App.csproj`.
+- `App.OnStartup` يستدعي `VelopackApp.Build().Run()` **كأول سطر** قبل `base.OnStartup(e)` — لمعالجة أحداث squirrel-style (`--squirrel-install`/`-firstrun`/`-obsolete`/`-uninstall`). الـ builder يُنهي العملية عند معالجة الحدث، فالـ launches العادية تمر بدون تأثير.
+- **`IUpdateService` في Core** + state machine صغيرة: Idle/Checking/UpToDate/Available/Downloading/Ready/Failed/Unsupported، مع `UpdateStatus` و `StatusChanged` event.
+- **`UpdateService` في App** يغلّف `Velopack.UpdateManager` مع `GithubSource("https://github.com/engsafaaj/PromptNotesManager", accessToken: null, prerelease: false)`. مستودع عام ⇒ لا token مطلوب من المستخدم النهائي. `IsInstalled` يحرس الميزة فترجع `Unsupported` في dev builds بدلاً من الرمي.
+- **التحديث التلقائي على Startup**: بعد إنشاء النافذة، Task في الخلفية يستدعي `CheckForUpdatesAsync` بعد 3 ثوانٍ ⇒ المستخدم يرى بياناته أولاً.
+- **Toast إشعار**: MainWindow يشترك في `StatusChanged`، عند `Available` يعرض Toast: **"يتوفّر تحديث جديد — افتح الإعدادات لتثبيته"** / "A new update is available — open Settings to install".
+- **Updates section في SettingsView** (فوق About): سطر حالة (محلَّن locale-aware)، زر "فحص التحديثات" Secondary، زر "تنزيل التحديث وتثبيته" Primary يظهر فقط عند توفّر تحديث.
+- **مفاتيح الترجمة**: `Strings.{ar,en}.xaml` أُضيفت 12 مفتاحاً جديداً في القسم Updates (عنوان القسم، نصوص الأزرار، 7 رسائل حالة، رسالة Toast).
+
+**Files Added:** `Core/Interfaces/IUpdateService.cs`، `App/Services/UpdateService.cs`.
+
+**Files Modified:** `App.csproj` (Velopack)، `App.xaml.cs` (VelopackApp.Build().Run + DI + auto-check)، `MainWindow.xaml.cs` (Toast subscription)، `SettingsViewModel.cs` (IUpdateService + UpdateStatusLabel + commands)، `SettingsView.xaml` (Updates section)، `Strings.ar.xaml` + `Strings.en.xaml`.
+
+**كيفية الفحص:**
+1. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+2. شغّل التطبيق ⇒ بعد 3 ثوانٍ يجري فحص التحديث في الخلفية. في dev build (F5 أو `dotnet run`)، الـ Status = "Unsupported" — هذا متعمَّد.
+3. افتح Settings → "التحديثات" ⇒ يظهر السطر "أنت تستخدم أحدث إصدار." أو رسالة "Unsupported" حسب نوع البناء.
+4. التحديث الفعلي يعمل فقط في النسخة المثبَّتة عبر Velopack (راجع Stage 10 Packager).
+
+**Decisions (D-064..D-066):**
+- **D-064**: GitHub Source بـ `accessToken: null` + `prerelease: false` — مستودع عام، لا token مطلوب، فقط إصدارات stable يتم اكتشافها.
+- **D-065**: `UpdateManager.IsInstalled` يحرس الميزة — في dev builds نُعيد "Unsupported" بدون رمي.
+- **D-066**: Auto-check بعد 3 ثوانٍ من فتح النافذة (الواجهة تظهر أولاً، ثم الفحص).
+
+---
+
+### 2026-05-12 — Stage 10 — Completed ✅
+
+**ما تم إنجازه:**
+
+**مشروع منفصل: `PromptNotesManager.Packager`** — WPF تطبيق مستقل، مضاف إلى `PromptNotesManager.slnx`. لا يعتمد على App أو Core أو Data — يعمل على المستودع نفسه عبر مسارات file system.
+
+**واجهة بسيطة بنقرة واحدة (`MainWindow.xaml`):**
+- **Form**: App name (read-only) / Package id / Current version (read-only من csproj) / New version (يبدأ بـ patch+1) / GitHub owner / Repository / Runtime (win-x64/win-arm64) / Channel (stable/beta).
+- **Release notes**: TextBox Markdown متعدّد الأسطر.
+- **Live log**: ScrollViewer داكن (Cascadia Mono) يبثّ `stdout/stderr` لكل خطوة من الـ pipeline.
+- **Release files panel**: ListBox على اليمين يُظهر الملفات في `artifacts/releases/` بأحجامها (لتعاينها قبل الرفع).
+- **Action bar**:
+  - **Apply version to csproj** — يحدِّث `<Version>` في `PromptNotesManager.App.csproj`.
+  - **Check tools** — يتحقق من توفر `dotnet` + `vpk` + `gh` في PATH.
+  - **Open releases folder** — يفتح `artifacts/releases/` في Explorer.
+  - **Open GitHub release** — يفتح `https://github.com/owner/repo/releases/tag/vX.Y.Z` في المتصفح.
+  - **Build + Pack + Publish** (Primary) — ينفّذ الـ pipeline الكامل.
+
+**Pipeline (`Pipeline.cs`):**
+1. **`WriteVersion(newVersion)`** — يحدّث `<Version>` في App csproj عبر `XDocument`.
+2. **`RunPublishAsync`** — `dotnet publish PromptNotesManager.App -c Release -r win-x64 --self-contained true -o ./artifacts/publish`.
+3. **`RunPackAsync`** — `vpk pack -u PromptNotesManager -v {ver} -p ./artifacts/publish -e PromptNotesManager.App.exe -o ./artifacts/releases --channel stable`.
+4. **`RunGhReleaseAsync`** — يكتب release notes إلى ملف، ثم `gh release create vX.Y.Z ./artifacts/releases/* --repo owner/repo --title "..." --notes-file ...`.
+5. **`CheckToolsAsync`** — يُشغّل `dotnet --version` و `vpk --help` و `gh --version` ويُبلّغ المستخدم بما ينقص.
+
+**`PackagerSettings.cs`** — POCO يُحفظ كـ `packager-settings.json` بجانب exe الـ Packager:
+- Owner: `engsafaaj`
+- Repository: `PromptNotesManager`
+- Runtime: `win-x64`
+- Configuration: `Release`
+- Channel: `stable`
+- PackageId: `PromptNotesManager`
+
+**لا Tokens في الكود:**
+- `gh` يستخدم تسجيل دخول المطوّر السابق (`gh auth login`).
+- إذا `gh` غير متوفّر ⇒ "Check tools" يُبلّغ بكلمة "MISSING — install GitHub CLI from https://cli.github.com/".
+- إذا الإصدار v{X} موجود سابقاً ⇒ `gh release create` يفشل بخطأ واضح في الـ log، الملفات تبقى في `artifacts/releases/` ليرفعها المستخدم يدوياً.
+
+**FindRepoRoot()**: يصعد من `AppContext.BaseDirectory` يبحث عن `.slnx`/`.sln`. يضمن أن الـ Packager يعمل على المستودع الأم سواء كان يعمل من Debug bin أو من مسار منشور.
+
+**Process Streaming**: كل خطوة تُشغّل عبر `Process.Start` مع `RedirectStandardOutput/Error` + `OutputDataReceived` event؛ كل سطر يظهر في الـ log فوراً (real-time).
+
+**`.gitignore` تحديث**: `artifacts/` مضافة لتجاهل مخرجات Packager.
+
+**الملفات المنشأة:**
+
+```
+PromptNotesManager.Packager/
+├── PromptNotesManager.Packager.csproj
+├── App.xaml + .xaml.cs                (theme + styles محلية، لا dependency على App)
+├── MainWindow.xaml + .xaml.cs         (نموذج 780x640 + action bar)
+├── PackagerSettings.cs                (load/save JSON)
+└── Pipeline.cs                        (XDocument + Process orchestration)
+```
+
+**Files Modified:**
+- `PromptNotesManager.slnx` — أضيف مشروع Packager.
+- `.gitignore` — `artifacts/`.
+
+**كيفية الاستخدام (سيناريو كامل):**
+1. **مرة واحدة فقط** (إعداد المطوّر):
+   - `dotnet tool install -g vpk`
+   - تثبيت GitHub CLI من https://cli.github.com/
+   - `gh auth login` ⇒ متابعة المعالج (المستودع العام).
+2. **لكل إصدار**:
+   - افتح Visual Studio → اختر `PromptNotesManager.Packager` كـ Startup Project → F5.
+   - (أو) `dotnet run --project PromptNotesManager.Packager`.
+   - عدّل "New version" (مثل `0.1.1`).
+   - اكتب Release notes (Markdown مدعوم).
+   - اضغط **Build + Pack + Publish**.
+   - Log يبثّ تقدّم كل خطوة. عند الانتهاء، Release Files panel يُظهر `*.nupkg`، `Setup.exe`، `RELEASES`، إلخ.
+   - تصفح إلى GitHub لرؤية الإصدار الجديد، أو اضغط **Open GitHub release**.
+3. **بعد الإصدار**:
+   - المستخدمون الذين لديهم نسخة قديمة مثبَّتة ⇒ التطبيق يكتشف التحديث تلقائياً بعد 3 ثوانٍ من التشغيل ⇒ Toast ⇒ Settings → "تنزيل التحديث وتثبيته" ⇒ يُعاد التشغيل على الإصدار الجديد.
+
+**Decisions (D-067..D-070):**
+- **D-067**: **Packager مشروع WPF مستقل** (لا يعتمد على App/Core/Data) — يبقى نظيفاً ولا يلوّث الحزمة المنشورة. يحوي styles خاصة به.
+- **D-068**: **بدون secrets داخل الكود ولا في الإعدادات** — `gh` يستخدم credentials المطوّر السابقة. إن لم تكن متوفرة، "Check tools" يُبلّغ بوضوح.
+- **D-069**: **Process Streaming**: stdout/stderr في الـ log الحيّ بدل تجميعهم في النهاية — للشفافية أثناء build طويل (~30s لـ dotnet publish + vpk pack).
+- **D-070**: **`FindRepoRoot()`** يصعد لـ `.slnx` — يعمل بغضّ النظر عن المسار الذي شُغّل منه exe الـ Packager (Debug bin، Release bin، أو منشور).
+
+**ملاحظات:**
+- **Velopack auto-update** (Stage 9) و **Packager** (Stage 10) متكاملان بشكل كامل: Packager ينشر إصدار GitHub، التطبيق المُثبَّت يكتشفه ويُحدّث نفسه.
+- **K-002 (ProduceReferenceAssembly = false)** لا تزال مفتوحة — قرار تصميمي، ليست عيباً.
+- **`vpk` و `gh` خارج repo** — يجب أن يُثبتهما المطور مرة واحدة. الـ Packager يكتشفهما تلقائياً.
+
+🎉 **المشروع مكتمل!** كل المراحل الـ 11 (Stage 0..10) أُنجزت.
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)

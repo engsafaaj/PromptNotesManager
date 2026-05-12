@@ -2,4 +2,5 @@
   <Project Path="PromptNotesManager.App/PromptNotesManager.App.csproj" />
   <Project Path="PromptNotesManager.Core/PromptNotesManager.Core.csproj" />
   <Project Path="PromptNotesManager.Data/PromptNotesManager.Data.csproj" />
+  <Project Path="PromptNotesManager.Packager/PromptNotesManager.Packager.csproj" />
 </Solution>

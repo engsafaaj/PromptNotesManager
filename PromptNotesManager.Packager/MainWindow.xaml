@@ -1,0 +1,204 @@
+<Window x:Class="PromptNotesManager.Packager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Prompt Notes — Packager"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Background}"
+        FontFamily="Segoe UI"
+        Width="780" Height="640"
+        MinWidth="700" MinHeight="560">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Prompt Notes — Packager"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource Text}" />
+            <TextBlock Text="Build, pack and publish a release to GitHub in one click."
+                       Foreground="{StaticResource MutedText}"
+                       FontSize="13"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- Form -->
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="App name" />
+                <TextBox x:Name="AppNameBox" Text="Prompt Notes Manager" IsReadOnly="True" />
+            </StackPanel>
+            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="Package id" />
+                <TextBox x:Name="PackageIdBox" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="Current version" />
+                <TextBox x:Name="CurrentVersionBox" IsReadOnly="True" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="New version" />
+                <TextBox x:Name="NewVersionBox" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="GitHub owner" />
+                <TextBox x:Name="OwnerBox" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="Repository" />
+                <TextBox x:Name="RepoBox" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="Runtime" />
+                <ComboBox x:Name="RuntimeBox">
+                    <ComboBoxItem Content="win-x64" />
+                    <ComboBoxItem Content="win-arm64" />
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Style="{StaticResource Label}" Text="Channel" />
+                <ComboBox x:Name="ChannelBox">
+                    <ComboBoxItem Content="stable" />
+                    <ComboBoxItem Content="beta" />
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+
+        <!-- Release notes -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,12">
+            <TextBlock Style="{StaticResource Label}" Text="Release notes (Markdown)" />
+            <TextBox x:Name="NotesBox"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     MinHeight="80"
+                     MaxHeight="120" />
+        </StackPanel>
+
+        <!-- Live log + artifacts list -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="{StaticResource LogBackground}"
+                    CornerRadius="8"
+                    Padding="6">
+                <ScrollViewer x:Name="LogScroller" VerticalScrollBarVisibility="Auto">
+                    <TextBox x:Name="LogBox"
+                             Background="Transparent"
+                             Foreground="{StaticResource LogForeground}"
+                             BorderThickness="0"
+                             FontFamily="Cascadia Mono, Consolas"
+                             FontSize="12"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="NoWrap" />
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="2"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="10">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Release files"
+                               Foreground="{StaticResource Text}"
+                               FontWeight="DemiBold"
+                               FontSize="13"
+                               Margin="0,0,0,8" />
+                    <TextBlock x:Name="ArtifactsEmpty"
+                               DockPanel.Dock="Top"
+                               Text="No files yet — run a build to populate."
+                               Foreground="{StaticResource MutedText}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,8" />
+                    <ListBox x:Name="ArtifactsList"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             FontSize="12">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text}" />
+                                    <TextBlock Text="{Binding LengthDisplay}" Foreground="{StaticResource MutedText}" FontSize="11" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Action bar -->
+        <Grid Grid.Row="4" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0"
+                    x:Name="BumpVersionButton"
+                    Style="{StaticResource SecondaryButton}"
+                    Content="Apply version to csproj"
+                    Click="OnBumpVersionClick" />
+            <Button Grid.Column="2"
+                    x:Name="CheckToolsButton"
+                    Style="{StaticResource SecondaryButton}"
+                    Content="Check tools (dotnet / vpk / gh)"
+                    Click="OnCheckToolsClick" />
+            <Button Grid.Column="4"
+                    x:Name="OpenReleasesButton"
+                    Style="{StaticResource SecondaryButton}"
+                    Content="Open releases folder"
+                    Click="OnOpenReleasesClick" />
+
+            <Button Grid.Column="6"
+                    x:Name="OpenGithubButton"
+                    Style="{StaticResource SecondaryButton}"
+                    Content="Open GitHub release"
+                    Click="OnOpenGithubClick" />
+            <Button Grid.Column="8"
+                    x:Name="PublishButton"
+                    Style="{StaticResource PrimaryButton}"
+                    Content="Build + Pack + Publish"
+                    Click="OnPublishClick" />
+        </Grid>
+    </Grid>
+</Window>

@@ -171,6 +171,36 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Updates -->
+                <TextBlock Style="{StaticResource Text.SectionTitle}"
+                           Text="{DynamicResource Update.Section}"
+                           Margin="2,4,0,8" />
+                <Border Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource Radius.Md}"
+                        Padding="12,8"
+                        Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Text.Body}"
+                                   Text="{Binding UpdateStatusLabel}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,8" />
+                        <Button Style="{StaticResource Button.Secondary}"
+                                Content="{DynamicResource Update.CheckButton}"
+                                Command="{Binding CheckUpdatesCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Margin="0,0,0,6" />
+                        <Button Style="{StaticResource Button.Primary}"
+                                Content="{DynamicResource Update.InstallButton}"
+                                Command="{Binding InstallUpdateCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- About -->
                 <TextBlock Style="{StaticResource Text.SectionTitle}"
                            Text="{DynamicResource Settings.About}"

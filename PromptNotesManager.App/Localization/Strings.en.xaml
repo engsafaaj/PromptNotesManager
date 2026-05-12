@@ -100,6 +100,20 @@
     <!-- Toast -->
     <sys:String x:Key="Toast.Copied">Prompt copied to clipboard</sys:String>
 
+    <!-- Updates -->
+    <sys:String x:Key="Update.Section">Updates</sys:String>
+    <sys:String x:Key="Update.CheckButton">Check for updates</sys:String>
+    <sys:String x:Key="Update.InstallButton">Download &amp; install update</sys:String>
+    <sys:String x:Key="Update.AvailableToast">A new update is available — open Settings to install</sys:String>
+    <sys:String x:Key="Update.Status.Idle">Click "Check for updates" to look for a newer release.</sys:String>
+    <sys:String x:Key="Update.Status.Checking">Checking for updates...</sys:String>
+    <sys:String x:Key="Update.Status.UpToDate">You're on the latest version.</sys:String>
+    <sys:String x:Key="Update.Status.Available">A new update to version {0} is available.</sys:String>
+    <sys:String x:Key="Update.Status.Downloading">Downloading update...</sys:String>
+    <sys:String x:Key="Update.Status.Ready">Update ready — the app will restart.</sys:String>
+    <sys:String x:Key="Update.Status.Failed">Update failed: {0}</sys:String>
+    <sys:String x:Key="Update.Status.Unsupported">Auto-update is only available in installed builds.</sys:String>
+
     <!-- Quick-start template button labels -->
     <sys:String x:Key="QuickStart.Text">Text</sys:String>
     <sys:String x:Key="QuickStart.Image">Image</sys:String>

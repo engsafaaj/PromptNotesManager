@@ -22,6 +22,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly IDataExchangeService _dataExchange;
     private readonly IToastService _toast;
     private readonly TrayIconHost _tray;
+    private readonly IUpdateService _updates;
 
     private bool _isLightTheme;
     private bool _isDarkTheme;
@@ -39,7 +40,8 @@ public sealed class SettingsViewModel : ViewModelBase
         IStartupService startup,
         IDataExchangeService dataExchange,
         IToastService toast,
-        TrayIconHost tray)
+        TrayIconHost tray,
+        IUpdateService updates)
     {
         _theme = theme;
         _localization = localization;
@@ -49,11 +51,23 @@ public sealed class SettingsViewModel : ViewModelBase
         _dataExchange = dataExchange;
         _toast = toast;
         _tray = tray;
+        _updates = updates;
 
         BackCommand   = new RelayCommand(_navigation.NavigateBack);
         ExportCommand = new AsyncRelayCommand(ExportAsync);
         ImportCommand = new AsyncRelayCommand(ImportAsync);
         BackupCommand = new AsyncRelayCommand(BackupAsync);
+        CheckUpdatesCommand = new AsyncRelayCommand(CheckUpdatesAsync, () => !IsBusy);
+        InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync,
+            () => _updates.Status.State == UpdateState.Available || _updates.Status.State == UpdateState.Ready);
+
+        _updates.StatusChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(UpdateStatusLabel));
+            OnPropertyChanged(nameof(UpdateAvailable));
+            CheckUpdatesCommand.RaiseCanExecuteChanged();
+            InstallUpdateCommand.RaiseCanExecuteChanged();
+        };
     }
 
     public bool IsLightTheme
@@ -170,6 +184,35 @@ public sealed class SettingsViewModel : ViewModelBase
     public AsyncRelayCommand ExportCommand { get; }
     public AsyncRelayCommand ImportCommand { get; }
     public AsyncRelayCommand BackupCommand { get; }
+    public AsyncRelayCommand CheckUpdatesCommand { get; }
+    public AsyncRelayCommand InstallUpdateCommand { get; }
+
+    public bool UpdateAvailable =>
+        _updates.Status.State == UpdateState.Available ||
+        _updates.Status.State == UpdateState.Ready;
+
+    public string UpdateStatusLabel
+    {
+        get
+        {
+            var s = _updates.Status;
+            return s.State switch
+            {
+                UpdateState.Idle        => _localization.Get("Update.Status.Idle"),
+                UpdateState.Checking    => _localization.Get("Update.Status.Checking"),
+                UpdateState.UpToDate    => _localization.Get("Update.Status.UpToDate"),
+                UpdateState.Available   => string.Format(_localization.Get("Update.Status.Available"), s.AvailableVersion ?? "?"),
+                UpdateState.Downloading => _localization.Get("Update.Status.Downloading"),
+                UpdateState.Ready       => _localization.Get("Update.Status.Ready"),
+                UpdateState.Failed      => string.Format(_localization.Get("Update.Status.Failed"), s.Message ?? ""),
+                UpdateState.Unsupported => _localization.Get("Update.Status.Unsupported"),
+                _ => string.Empty
+            };
+        }
+    }
+
+    private async Task CheckUpdatesAsync()  => await _updates.CheckForUpdatesAsync();
+    private async Task InstallUpdateAsync() => await _updates.DownloadAndApplyAsync();
 
     public override async Task InitializeAsync(object? parameter = null)
     {
@@ -195,6 +238,8 @@ public sealed class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(StartWithWindows));
         OnPropertyChanged(nameof(AppVersion));
         OnPropertyChanged(nameof(DatabasePath));
+        OnPropertyChanged(nameof(UpdateStatusLabel));
+        OnPropertyChanged(nameof(UpdateAvailable));
     }
 
     private static void ApplyAlwaysOnTop(bool topmost)

@@ -100,6 +100,20 @@
     <!-- Toast -->
     <sys:String x:Key="Toast.Copied">تم نسخ البرومبت إلى الحافظة</sys:String>
 
+    <!-- Updates -->
+    <sys:String x:Key="Update.Section">التحديثات</sys:String>
+    <sys:String x:Key="Update.CheckButton">فحص التحديثات</sys:String>
+    <sys:String x:Key="Update.InstallButton">تنزيل التحديث وتثبيته</sys:String>
+    <sys:String x:Key="Update.AvailableToast">يتوفّر تحديث جديد — افتح الإعدادات لتثبيته</sys:String>
+    <sys:String x:Key="Update.Status.Idle">انقر "فحص التحديثات" للبحث عن إصدار أحدث.</sys:String>
+    <sys:String x:Key="Update.Status.Checking">جاري البحث عن تحديثات...</sys:String>
+    <sys:String x:Key="Update.Status.UpToDate">أنت تستخدم أحدث إصدار.</sys:String>
+    <sys:String x:Key="Update.Status.Available">يتوفّر تحديث جديد إلى الإصدار {0}.</sys:String>
+    <sys:String x:Key="Update.Status.Downloading">جاري تنزيل التحديث...</sys:String>
+    <sys:String x:Key="Update.Status.Ready">التحديث جاهز — سيُعاد تشغيل التطبيق.</sys:String>
+    <sys:String x:Key="Update.Status.Failed">تعذّر التحديث: {0}</sys:String>
+    <sys:String x:Key="Update.Status.Unsupported">التحديث التلقائي متاح فقط في النسخة المُثبَّتة.</sys:String>
+
     <!-- Quick-start template button labels -->
     <sys:String x:Key="QuickStart.Text">نص</sys:String>
     <sys:String x:Key="QuickStart.Image">صورة</sys:String>

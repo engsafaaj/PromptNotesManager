@@ -816,6 +816,80 @@ PromptNotesManager.App/
 
 ---
 
+### 2026-05-12 — Stage 8 — Completed ✅
+
+**ما تم إنجازه:**
+
+**Logo.ico متعدّد الدقّات (يحسم K-001):**
+- توليد ملف `.ico` من `Logo.png` ببرنامج PowerShell صغير. يستخدم PNG-compressed entries (Vista+ ICO format) بدقّات 16/32/48/64/128/256 px (177 KB إجمالي). كل دقّة مُولَّدة بـ `HighQualityBicubic` interpolation.
+- المسار: `PromptNotesManager.App/Assets/Logo.ico`.
+- مُربَط في csproj عبر `<ApplicationIcon>Assets\Logo.ico</ApplicationIcon>` — يصبح أيقونة الـ exe (قبل التشغيل، في Windows Explorer، Taskbar، Alt+Tab).
+
+**Minimize to Tray (يحسم K-003):**
+- `<UseWindowsForms>true</UseWindowsForms>` أُضيف إلى csproj لاستخدام `System.Windows.Forms.NotifyIcon`.
+- `<Using Remove="System.Windows.Forms" />` + `<Using Remove="System.Drawing" />` يُلغيان الـ ImplicitUsings الجديدة لتفادي تعارض `UserControl`/`Application`/`Path` مع WPF.
+- `Services/TrayIconHost.cs` — تنفيذ كامل:
+  - Singleton في DI، يأخذ `ISettingsRepository` + `ILocalizationService`.
+  - `Attach(Window)` يُربَط مرّة واحدة من MainWindow.OnLoaded ⇒ ينشئ NotifyIcon + ContextMenuStrip (عناصر: العنوان، Show، Exit) + يستمع لـ `StateChanged` و `Closing`.
+  - `RefreshAsync()` يُعاد قراءة `minimize-to-tray` من DB.
+  - عند Minimize + tray مفعَّل: يُخفي النافذة + يُظهر NotifyIcon + يعرض BalloonTip بـ App.Tagline.
+  - عند Closing + tray مفعَّل: يُلغي الإغلاق ويُصغّر بدلاً عنه (سلوك Sticky Notes).
+  - Double-click على NotifyIcon أو "Show" من القائمة ⇒ يستعيد النافذة. "Exit" يخرج فعلياً.
+  - يستخرج Icon من الـ exe عبر `Icon.ExtractAssociatedIcon` (يستفيد من ApplicationIcon المُضمَّن). Fallback إلى `SystemIcons.Application`.
+- `MainWindow.xaml.cs` — على Loaded يستدعي `tray.Attach(this)` ثم `RefreshAsync()`. على Closed يستدعي `Dispose()`.
+- `SettingsViewModel.MinimizeToTray` setter ⇒ يحفظ في DB ثم يستدعي `_tray.RefreshAsync()` فوراً، فالمستخدم يرى الأثر بدون إعادة تشغيل.
+
+**RTL Audit:**
+- جميع الـ Icons في `IconPath` style لديها `FlowDirection=LeftToRight` صريح ⇒ لا تنعكس في RTL (Star/Pin/Settings/Copy/Search/Edit/Trash/Back/Plus/Tag/Code/Image/Document).
+- `MainWindow.FlowDirection` يُحدَّث من `LocalizationService` على كل تبديل لغة وعلى Loaded.
+- TextBlock.TextAlignment يعتمد على FlowDirection بشكل طبيعي ⇒ العناوين والنصوص ينسابون من الجهة الصحيحة.
+- Date strings `StringFormat="yyyy-MM-dd HH:mm"` غير معكوسة (الـ MainWindow FlowDirection لا تعكس الأرقام، يعكس فقط ترتيب العناصر).
+- Margin/Padding تستخدم Thickness بـ Left/Top/Right/Bottom ⇒ WPF يعكسها تلقائياً مع FlowDirection.
+
+**Code Cleanup:**
+- لا TODO/FIXME متبقّية في الكود (تأكدت بـ grep).
+- لا smoke-test متبقٍّ.
+- جميع الـ services في DI كـ Singletons (TrayIconHost + IDataExchangeService + IStartupService) باستثناء الـ Editor/Details VMs (Transient).
+- TrayIconHost يطبّق `IDisposable` ويُستدعى Dispose في MainWindow.OnClosed.
+
+**الملفات المنشأة:**
+- `PromptNotesManager.App/Assets/Logo.ico` (177 KB، 6 entries).
+- `PromptNotesManager.App/Services/TrayIconHost.cs`.
+
+**الملفات المعدَّلة:**
+- `PromptNotesManager.App.csproj` — `ApplicationIcon`، `UseWindowsForms`، `Using Remove` لـ WinForms/Drawing.
+- `App.xaml.cs` — تسجيل `TrayIconHost` كـ Singleton.
+- `MainWindow.xaml.cs` — Attach + RefreshAsync + Dispose.
+- `ViewModels/SettingsViewModel.cs` — يحقن TrayIconHost؛ MinimizeToTray يستدعي RefreshAsync بعد الحفظ.
+
+**كيفية الفحص اليدوي:**
+1. `dotnet build .\PromptNotesManager.slnx -c Debug` — 0 warnings / 0 errors ✅.
+2. أيقونة الـ exe في Windows Explorer: تظهر أيقونة Logo بصيغة `.ico` (انتقل إلى `PromptNotesManager.App\bin\Debug\net8.0-windows\PromptNotesManager.App.exe`).
+3. شغّل التطبيق ⇒ Taskbar + Alt+Tab تُظهر الأيقونة الصحيحة.
+4. **Minimize to tray flow**:
+   - افتح Settings → فعّل "التصغير إلى شريط النظام".
+   - اضغط زر Minimize في الـ titlebar ⇒ النافذة تختفي، NotifyIcon يظهر في system tray، BalloonTip "برومبتاتك، منظَّمة وقريبة منك" يظهر مؤقتاً.
+   - Double-click على NotifyIcon ⇒ النافذة تعود.
+   - Right-click على NotifyIcon ⇒ قائمة: العنوان، Show، Exit.
+   - مع التفعيل أيضاً: إغلاق النافذة بـ X ⇒ تذهب للـ tray (لا تخرج التطبيق).
+   - من القائمة → Exit ⇒ خروج فعلي.
+5. **Disable** in Settings ⇒ Minimize يعود لسلوك Windows القياسي.
+
+**Known Issues — مغلقة في Stage 8:**
+- **K-001 ✅ مغلقة**: ApplicationIcon `.ico` مُولَّد ومُضمَّن.
+- **K-003 ✅ مغلقة**: Minimize to tray يعمل عبر WinForms NotifyIcon.
+
+**ملاحظات:**
+- **K-002 (ProduceReferenceAssembly)** تبقى مفتوحة — قرار التصميم، ليست عيباً (.NET 10 SDK + WPF + net8.0-windows refint bug).
+- **System.Windows.Forms** مفعَّل لكن مُحاط بحدود: استخدام واحد فقط في TrayIconHost، أسماء كاملة (`System.Windows.Forms.NotifyIcon`). لا تسرّب لباقي الكود.
+- **`Using Remove`** يحول دون تعارض الأسماء عند WPF + WinForms المختلَطَين، مع إبقاء الأسماء الكاملة قابلة للاستخدام.
+- **NotifyIcon double-click** يستعيد النافذة. Right-click يفتح قائمة ContextMenu (3 عناصر).
+- **Closing behavior**: عندما tray مفعَّل، الإغلاق بـ X يُحوَّل إلى Minimize ثم يختفي للـ tray. هذا match لـ Sticky Notes و Slack/Teams. للخروج النهائي: Exit من قائمة tray.
+
+**المرحلة التالية:** Stage 9 — Velopack Integration (auto-update عبر GitHub Releases، بدون tokens في الكود).
+
+---
+
 ## 6. Decisions
 
 ### Stage 0 Decisions (2026-05-11)
@@ -900,22 +974,26 @@ PromptNotesManager.App/
 - **D-057**: **Minimize to tray مؤجَّل لـ Stage 8** — تجنّب تعقيد WPF/WinForms interop في هذه المرحلة. الـ Setting toggle يحفظ القيمة بانتظار التنفيذ. (K-003)
 - **D-058**: **SaveFileDialog/OpenFileDialog من `Microsoft.Win32`** — جزء من WPF (ليس WinForms). الـ default filter `*.json` للـ prompts و `*.db` للـ backup. الـ filename يحتوي timestamp فيمكن للمستخدم الاحتفاظ بعدة نسخ.
 
+### Stage 8 Decisions (2026-05-12)
+
+- **D-059**: **Logo.ico = PNG-compressed multi-resolution (Vista+ ICO)** بدقّات 16/32/48/64/128/256. أسلوب modern compact، ذات جودة عالية. يُولَّد ببرنامج PowerShell صغير من Logo.png الأصلي بدل اعتماد ImageMagick أو NuGet خارجي.
+- **D-060**: **WinForms مفعَّل بحدود ضيّقة** — `<UseWindowsForms>true</UseWindowsForms>` + `<Using Remove="System.Windows.Forms" />` + `<Using Remove="System.Drawing" />`. النتيجة: WinForms قابل للاستخدام عبر أسماء كاملة فقط (`System.Windows.Forms.NotifyIcon`)؛ لا تعارض مع WPF's UserControl/Application/Path. الاستخدام محصور في `TrayIconHost`.
+- **D-061**: **TrayIconHost Singleton في DI مع `Attach(Window)` ديناميكي** بدل أن يأخذ Window في constructor — يحلّ مشكلة: DI لا تعرف Window. يحفظ pattern تسجيل DI نظيف.
+- **D-062**: **Closing-while-tray = hide-to-tray** بدل Exit — يطابق سلوك Sticky Notes/Slack/Teams. للخروج الفعلي: قائمة right-click → Exit. (يُمكن مراجعة هذا القرار لاحقاً إن استدعى الاستخدام تغييره.)
+- **D-063**: **Icon source للـ tray = `Icon.ExtractAssociatedIcon(exePath)`** — يستفيد من ApplicationIcon المُضمَّن في الـ exe، لا حاجة لمسار `.ico` خارجي وقت التشغيل، يعمل حتى لو نُقل الـ exe لمسار آخر. Fallback إلى `SystemIcons.Application`.
+
 ---
 
 ## 7. Known Issues
 
-### Stage 0
+### Open
 
-- **K-001**: **ApplicationIcon (.ico)** — `Logo.png` موجود لكن `<ApplicationIcon>` في WPF يحتاج صيغة `.ico`. التحويل مؤجَّل إلى Stage 4 (Main UI Shell). حالياً يُترك `<ApplicationIcon>` غير مضبوط في الـ csproj؛ سيُستخدم Logo.png كـ Image داخل XAML فقط.
 - **K-002**: **ProduceReferenceAssembly = false في App** — .NET 10 SDK (المثبَّت 10.0.203) يفشل في إنتاج reference assembly لمشروع WPF بهدف `net8.0-windows` (`MSB3883 / FileNotFoundException: refint\PromptNotesManager.App.dll`). الحل المؤقت: `<ProduceReferenceAssembly>false</ProduceReferenceAssembly>` داخل `PromptNotesManager.App.csproj`. لا أثر سلبي لأن التنفيذيات لا تُستخدم كـ Reference. يُعاد تقييم هذا عند ترقية SDK أو إذا قرّرنا تثبيت SDK 8 محدداً عبر `global.json`.
 
-### Stage 4
+### Closed
 
-- **K-001 (تحديث)**: **ApplicationIcon (.ico)** — K-001 تم حلّه جزئياً في Stage 4 عبر `Window.Icon="pack://application:,,,/Assets/Logo.png"` (أيقونة شريط العنوان وشريط المهام أثناء التشغيل تعمل). أيقونة الـ exe النهائي قبل التشغيل لا تزال تتطلب صيغة .ico — مؤجَّل لـ Stage 10 (Packager) حيث سيُولَّد .ico من Logo.png ضمن خطوة build.
-
-### Stage 7
-
-- **K-003**: **Minimize to tray UI exists but not wired** — checkbox الـ "التصغير إلى شريط النظام" يحفظ القيمة في DB، لكن لا NotifyIcon ولا منطق إخفاء النافذة. يُنفَّذ في Stage 8 عبر `<UseWindowsForms>true</UseWindowsForms>` + WinForms `NotifyIcon` (أبسط من Hardcodet NuGet). الـ toggle يكشف القيمة المحفوظة فقط حالياً.
+- **K-001 ✅ مغلقة في Stage 8**: ApplicationIcon `.ico` متعدد الدقّات (6 سطوح: 16/32/48/64/128/256) مُولَّد من Logo.png ومُضمَّن في الـ exe. أيقونة Windows Explorer / Taskbar / Alt+Tab تعرض الشعار بشكل صحيح.
+- **K-003 ✅ مغلقة في Stage 8**: Minimize to tray يعمل عبر `TrayIconHost` (WinForms `NotifyIcon`). التفعيل من Settings، السلوك مرتبط بـ `Window.StateChanged` و `Closing`. Double-click + ContextMenu للاستعادة/الخروج.
 
 ---
 

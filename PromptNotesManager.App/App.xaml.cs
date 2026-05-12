@@ -40,6 +40,7 @@ public partial class App : Application
         services.AddSingleton<IToastService, ToastService>();
         services.AddSingleton<IDataExchangeService, DataExchangeService>();
         services.AddSingleton<IStartupService, StartupService>();
+        services.AddSingleton<TrayIconHost>();
 
         services.AddSingleton<MainViewModel>();
         services.AddTransient<PromptEditorViewModel>();

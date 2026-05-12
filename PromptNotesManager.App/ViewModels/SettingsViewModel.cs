@@ -5,6 +5,7 @@ using Microsoft.Win32;
 using PromptNotesManager.Core.Enums;
 using PromptNotesManager.Core.Interfaces;
 using PromptNotesManager.Data.SQLite;
+using PromptNotesManager.Services;
 
 namespace PromptNotesManager.ViewModels;
 
@@ -20,6 +21,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly IStartupService _startup;
     private readonly IDataExchangeService _dataExchange;
     private readonly IToastService _toast;
+    private readonly TrayIconHost _tray;
 
     private bool _isLightTheme;
     private bool _isDarkTheme;
@@ -36,7 +38,8 @@ public sealed class SettingsViewModel : ViewModelBase
         ISettingsRepository settings,
         IStartupService startup,
         IDataExchangeService dataExchange,
-        IToastService toast)
+        IToastService toast,
+        TrayIconHost tray)
     {
         _theme = theme;
         _localization = localization;
@@ -45,6 +48,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _startup = startup;
         _dataExchange = dataExchange;
         _toast = toast;
+        _tray = tray;
 
         BackCommand   = new RelayCommand(_navigation.NavigateBack);
         ExportCommand = new AsyncRelayCommand(ExportAsync);
@@ -117,8 +121,14 @@ public sealed class SettingsViewModel : ViewModelBase
         set
         {
             if (!SetProperty(ref _minimizeToTray, value)) return;
-            _ = _settings.SetAsync(SettingKeyMinimizeToTray, value ? "1" : "0");
+            _ = PersistTrayAsync(value);
         }
+    }
+
+    private async Task PersistTrayAsync(bool enabled)
+    {
+        await _settings.SetAsync(SettingKeyMinimizeToTray, enabled ? "1" : "0");
+        await _tray.RefreshAsync();
     }
 
     public bool StartWithWindows

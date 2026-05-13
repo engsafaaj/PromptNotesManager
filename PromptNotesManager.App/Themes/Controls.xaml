@@ -10,26 +10,35 @@
 
     <Thickness x:Key="Thick.Border">1</Thickness>
 
-    <!-- Soft shadow used by cards. Cheap to render and matches Sticky Notes' feel. -->
+    <!-- Soft shadow used by cards. Kept gentle on purpose so the light
+         theme doesn't read as a heavy drop under each note. -->
     <DropShadowEffect x:Key="SoftShadow"
+                      BlurRadius="14"
+                      ShadowDepth="2"
+                      Direction="270"
+                      Color="#14000000" />
+
+    <!-- Stronger shadow used by the large details card and dialogs. -->
+    <DropShadowEffect x:Key="StrongShadow"
+                      BlurRadius="22"
+                      ShadowDepth="4"
+                      Direction="270"
+                      Color="#22000000" />
+
+    <!-- Hover-lift shadow: a small step up from SoftShadow. Intentionally
+         restrained — the hover should be felt, not announced. -->
+    <DropShadowEffect x:Key="HoverShadow"
                       BlurRadius="18"
                       ShadowDepth="3"
                       Direction="270"
                       Color="#1F000000" />
 
-    <!-- Stronger shadow used by the large details card and dialogs. -->
-    <DropShadowEffect x:Key="StrongShadow"
-                      BlurRadius="28"
-                      ShadowDepth="6"
+    <!-- Pressed shadow: card sits closer to the surface during tap-down. -->
+    <DropShadowEffect x:Key="PressedShadow"
+                      BlurRadius="8"
+                      ShadowDepth="1"
                       Direction="270"
-                      Color="#33000000" />
-
-    <!-- Subtle hover-lift shadow applied to cards via animation. -->
-    <DropShadowEffect x:Key="HoverShadow"
-                      BlurRadius="24"
-                      ShadowDepth="5"
-                      Direction="270"
-                      Color="#33000000" />
+                      Color="#1A000000" />
 
     <!-- ===========================================================
          Buttons
@@ -299,13 +308,16 @@
     <Style x:Key="PromptCard" TargetType="Border">
         <Setter Property="CornerRadius" Value="{StaticResource Radius.Lg}" />
         <Setter Property="Padding"      Value="14" />
-        <Setter Property="Margin"       Value="0,0,0,10" />
+        <Setter Property="Margin"       Value="0,0,0,12" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Background"   Value="{DynamicResource NoteYellowBrush}" />
         <Setter Property="BorderBrush"  Value="{DynamicResource NoteYellowBorderBrush}" />
         <Setter Property="Effect"       Value="{StaticResource SoftShadow}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
         <Style.Triggers>
+            <!-- Resting color identity: soft pastel border, saturated
+                 icon brush is reserved for the hovered state. -->
             <Trigger Property="Tag" Value="green">
                 <Setter Property="Background"  Value="{DynamicResource NoteGreenBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource NoteGreenBorderBrush}" />
@@ -326,9 +338,12 @@
                 <Setter Property="Background"  Value="{DynamicResource NoteOrangeBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource NoteOrangeBorderBrush}" />
             </Trigger>
-            <!-- Hover-lift: stronger shadow only. Render transforms are
-                 owned by the swipe-to-delete behavior, so we can't scale
-                 the border too without fighting that animation. -->
+
+            <!-- Hover: quiet lift — slightly stronger shadow only. The card
+                 keeps its resting border so the color identity stays
+                 consistent and the interaction feels gentle. Render
+                 transforms are owned by the swipe-to-delete behavior,
+                 so a scale animation would fight that path. -->
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Effect" Value="{StaticResource HoverShadow}" />
                 <Setter Property="Cursor" Value="Hand" />

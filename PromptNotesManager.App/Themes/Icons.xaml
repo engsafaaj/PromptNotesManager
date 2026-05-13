@@ -42,4 +42,12 @@
         <Setter Property="Fill"   Value="{DynamicResource TextBrush}" />
     </Style>
 
+    <!-- Icon rendered *inside* a colored note card. The note background is
+         always a light pastel, so the stroke must stay fixed-dark regardless
+         of the active theme — using TextBrush here would go near-white in
+         dark mode and disappear against the pastel. -->
+    <Style x:Key="IconPath.OnNote" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Stroke" Value="{DynamicResource OnNoteFgBrush}" />
+    </Style>
+
 </ResourceDictionary>

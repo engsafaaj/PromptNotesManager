@@ -59,12 +59,32 @@
     <SolidColorBrush x:Key="MutedTextBrush"      Color="{StaticResource MutedTextColor}" />
     <SolidColorBrush x:Key="OnPrimaryBrush"      Color="{StaticResource OnPrimaryColor}" />
 
-    <SolidColorBrush x:Key="NoteYellowBrush"     Color="{StaticResource NoteYellowColor}" />
-    <SolidColorBrush x:Key="NoteGreenBrush"      Color="{StaticResource NoteGreenColor}" />
-    <SolidColorBrush x:Key="NotePurpleBrush"     Color="{StaticResource NotePurpleColor}" />
-    <SolidColorBrush x:Key="NoteBlueBrush"       Color="{StaticResource NoteBlueColor}" />
-    <SolidColorBrush x:Key="NotePinkBrush"       Color="{StaticResource NotePinkColor}" />
-    <SolidColorBrush x:Key="NoteOrangeBrush"     Color="{StaticResource NoteOrangeColor}" />
+    <!-- Note fills use a subtle top-to-bottom gradient so the card reads
+         as soft paper rather than a flat block. Two stops keep it cheap. -->
+    <LinearGradientBrush x:Key="NoteYellowBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#FFFAE6" />
+        <GradientStop Offset="1" Color="#FAE9B8" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NoteGreenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#E6FDED" />
+        <GradientStop Offset="1" Color="#C0F0CE" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NotePurpleBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#F7EEFF" />
+        <GradientStop Offset="1" Color="#E2D0F2" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NoteBlueBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#E6F1FE" />
+        <GradientStop Offset="1" Color="#BFD8F8" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NotePinkBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#FDEDF6" />
+        <GradientStop Offset="1" Color="#F5CDDF" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NoteOrangeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#FFF1DD" />
+        <GradientStop Offset="1" Color="#FBDCB0" />
+    </LinearGradientBrush>
 
     <SolidColorBrush x:Key="NoteYellowBorderBrush" Color="{StaticResource NoteYellowBorderColor}" />
     <SolidColorBrush x:Key="NoteGreenBorderBrush"  Color="{StaticResource NoteGreenBorderColor}" />

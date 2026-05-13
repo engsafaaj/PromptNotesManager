@@ -145,22 +145,15 @@
                 <ItemsControl ItemsSource="{Binding Prompts}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Background="Transparent"
-                                    BorderThickness="0"
-                                    Padding="0"
-                                    Cursor="Hand"
-                                    HorizontalContentAlignment="Stretch"
-                                    Command="{Binding DataContext.OpenPromptCommand,
-                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <ContentPresenter />
-                                    </ControlTemplate>
-                                </Button.Template>
+                            <!-- Card is the direct interactive surface. The swipe
+                                 behaviour owns both tap-to-open and swipe-to-delete
+                                 so they share a single mouse-capture path. -->
                             <Border Style="{StaticResource PromptCard}"
                                     Tag="{Binding ColorKey}"
+                                    Cursor="Hand"
                                     beh:Swipe.Command="{Binding DataContext.DeletePromptCommand,
+                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    beh:Swipe.ClickCommand="{Binding DataContext.OpenPromptCommand,
                                                        RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     beh:Swipe.CommandParameter="{Binding}">
                                 <Grid>
@@ -303,7 +296,6 @@
                                     </Grid>
                                 </Grid>
                             </Border>
-                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

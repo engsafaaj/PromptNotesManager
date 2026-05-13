@@ -29,6 +29,8 @@
                                             TrueValue="Collapsed"
                                             FalseValue="Visible" />
 
+            <conv:StringEqualsConverter x:Key="StringEquals" />
+
             <!-- ViewModel -> View mapping for NavigationService. -->
             <DataTemplate DataType="{x:Type vm:MainViewModel}">
                 <views:MainView />

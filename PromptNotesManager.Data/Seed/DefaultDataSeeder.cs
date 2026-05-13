@@ -19,6 +19,7 @@ public sealed class DefaultDataSeeder
 
         await SeedCategoriesAsync(conn, ct).ConfigureAwait(false);
         await SeedTemplatesAsync(conn, ct).ConfigureAwait(false);
+        await SeedSamplePromptsAsync(conn, ct).ConfigureAwait(false);
     }
 
     private static async Task SeedCategoriesAsync(SqliteConnection conn, CancellationToken ct)
@@ -71,6 +72,47 @@ public sealed class DefaultDataSeeder
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
+    private static async Task SeedSamplePromptsAsync(SqliteConnection conn, CancellationToken ct)
+    {
+        // Only on a truly fresh install — don't ever inject data into an
+        // existing user's library.
+        if (await CountAsync(conn, "Prompts", ct).ConfigureAwait(false) > 0) return;
+
+        // Pull category ids by IconKey so we don't depend on insert order.
+        var catIds = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT IconKey, Id FROM Categories WHERE IconKey IS NOT NULL;";
+            await using var rdr = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await rdr.ReadAsync(ct).ConfigureAwait(false))
+                catIds[rdr.GetString(0)] = rdr.GetInt64(1);
+        }
+
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using var insert = conn.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText =
+            "INSERT INTO Prompts (Title, Body, CategoryId, ColorKey, IsFavorite, IsPinned, " +
+            "CreatedAt, UpdatedAt, UseCount, IsDeleted) " +
+            "VALUES ($title, $body, $cat, $color, $fav, $pin, $now, $now, 0, 0);";
+
+        var nowIso = DateTime.UtcNow.ToString("o");
+        foreach (var p in DefaultSamplePrompts)
+        {
+            insert.Parameters.Clear();
+            insert.Parameters.AddWithValue("$title", p.Title);
+            insert.Parameters.AddWithValue("$body",  p.Body);
+            insert.Parameters.AddWithValue("$cat",
+                catIds.TryGetValue(p.CategoryKey, out var id) ? id : DBNull.Value);
+            insert.Parameters.AddWithValue("$color", p.ColorKey);
+            insert.Parameters.AddWithValue("$fav",   p.IsFavorite ? 1 : 0);
+            insert.Parameters.AddWithValue("$pin",   p.IsPinned   ? 1 : 0);
+            insert.Parameters.AddWithValue("$now",   nowIso);
+            await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
     private static async Task<long> CountAsync(SqliteConnection conn, string table, CancellationToken ct)
     {
         await using var cmd = conn.CreateCommand();
@@ -89,6 +131,53 @@ public sealed class DefaultDataSeeder
         ("البحث",    "Research",    "research",   5),
         ("التسويق",  "Marketing",   "marketing",  6),
         ("الترجمة",  "Translation", "translate",  7)
+    };
+
+    // Bilingual sample prompts seeded on first run so the app isn't empty.
+    // Each language appears 3 times for parity. Categories are referenced
+    // by IconKey to stay decoupled from auto-increment ids.
+    private static readonly (string Title, string Body, string CategoryKey, string ColorKey, bool IsFavorite, bool IsPinned)[] DefaultSamplePrompts =
+    {
+        (
+            "مراجعة سريعة للكود",
+            "راجِع هذه الدالة وأخبرني بأي مشاكل في الأداء أو الأمان، مع اقتراح تحسينات واضحة:\n\n```\n[الصق الكود هنا]\n```",
+            "code", "blue", true, true
+        ),
+        (
+            "Quick Code Review",
+            "Review this function and flag any performance or security issues. Suggest concrete improvements:\n\n```\n[paste code here]\n```",
+            "code", "blue", false, false
+        ),
+        (
+            "تلخيص مقال",
+            "لخّص المقال التالي في 5 نقاط رئيسية، ثم اكتب جملة واحدة تختصر الفكرة العامة.\n\n[ضع نص المقال هنا]",
+            "writing", "yellow", true, false
+        ),
+        (
+            "Summarize an article",
+            "Summarize the following article into five key bullet points, then write a single sentence capturing the main idea.\n\n[paste article here]",
+            "writing", "yellow", false, false
+        ),
+        (
+            "برومبت توليد صورة",
+            "أنشئ صورة لـ [الموضوع] بأسلوب [الأسلوب الفني]، إضاءة [نوع الإضاءة]، منظور [زاوية الكاميرا]، وألوان غالبة [الألوان].",
+            "design", "purple", false, false
+        ),
+        (
+            "Image generation prompt",
+            "Generate an image of [subject] in [art style] style, [lighting] lighting, [camera angle] perspective, dominant palette of [colors].",
+            "design", "purple", false, false
+        ),
+        (
+            "ترجمة احترافية",
+            "ترجِم النص التالي من [اللغة المصدر] إلى [اللغة الهدف] مع الحفاظ على المعنى والنبرة. قدّم بدائل عند الغموض.\n\n[النص]",
+            "translate", "green", false, false
+        ),
+        (
+            "Professional translation",
+            "Translate the following text from [source language] to [target language] while preserving meaning and tone. Offer alternatives where ambiguous.\n\n[text]",
+            "translate", "green", false, false
+        )
     };
 
     private static readonly (string TitleAr, string TitleEn, string BodyAr, string BodyEn, string? CategoryKey, int SortOrder)[] DefaultTemplates =

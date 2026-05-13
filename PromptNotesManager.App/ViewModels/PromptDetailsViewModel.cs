@@ -11,6 +11,7 @@ public sealed class PromptDetailsViewModel : ViewModelBase
     private readonly INavigationService _navigation;
     private readonly ILocalizationService _localization;
     private readonly IToastService _toast;
+    private readonly IDialogService _dialog;
 
     private Prompt? _prompt;
 
@@ -18,12 +19,14 @@ public sealed class PromptDetailsViewModel : ViewModelBase
         IPromptRepository prompts,
         INavigationService navigation,
         ILocalizationService localization,
-        IToastService toast)
+        IToastService toast,
+        IDialogService dialog)
     {
         _prompts = prompts;
         _navigation = navigation;
         _localization = localization;
         _toast = toast;
+        _dialog = dialog;
 
         BackCommand     = new RelayCommand(_navigation.NavigateBack);
         CopyCommand     = new AsyncRelayCommand(CopyAsync, () => _prompt is not null);
@@ -119,12 +122,16 @@ public sealed class PromptDetailsViewModel : ViewModelBase
     private async Task DeleteAsync()
     {
         if (_prompt is null) return;
-        var confirm = MessageBox.Show(
-            _localization.Get("Details.DeleteConfirmBody"),
-            _localization.Get("Details.DeleteConfirmTitle"),
-            MessageBoxButton.OKCancel,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.OK) return;
+        var confirm = await _dialog.ShowAsync(new DialogRequest
+        {
+            Title = _localization.Get("Details.DeleteConfirmTitle"),
+            Message = _localization.Get("Details.DeleteConfirmBody"),
+            PrimaryButton = _localization.Get("Common.Delete"),
+            SecondaryButton = _localization.Get("Common.Cancel"),
+            Kind = DialogKind.Warning,
+            IsDestructive = true
+        });
+        if (!confirm) return;
 
         await _prompts.SoftDeleteAsync(_prompt.Id);
         _navigation.NavigateBack();

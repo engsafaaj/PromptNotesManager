@@ -85,13 +85,14 @@
                       Padding="14,4,14,4">
             <StackPanel>
 
-                <!-- Large color-keyed card showing the full body -->
-                <Border Style="{StaticResource PromptCard}"
-                        Tag="{Binding Prompt.ColorKey}"
-                        Margin="0,4,0,16">
+                <!-- Large color-keyed card showing the full body. Uses the
+                     details-card style for smoother corners + softer shadow. -->
+                <Border Style="{StaticResource PromptCard.Details}"
+                        Tag="{Binding Prompt.ColorKey}">
                     <TextBlock Style="{StaticResource Text.OnNote}"
                                Text="{Binding Prompt.Body}"
-                               TextWrapping="Wrap" />
+                               TextWrapping="Wrap"
+                               LineHeight="22" />
                 </Border>
 
                 <!-- Meta: category + tags + dates + use count -->

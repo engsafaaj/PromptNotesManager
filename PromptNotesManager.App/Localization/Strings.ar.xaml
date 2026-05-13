@@ -18,6 +18,8 @@
     <sys:String x:Key="Common.Settings">الإعدادات</sys:String>
     <sys:String x:Key="Common.Confirm">تأكيد</sys:String>
     <sys:String x:Key="Common.Discard">تجاهل التغييرات</sys:String>
+    <sys:String x:Key="Common.OK">حسناً</sys:String>
+    <sys:String x:Key="Common.Error">حدث خطأ</sys:String>
 
     <!-- Main list -->
     <sys:String x:Key="Main.SearchPlaceholder">ابحث عن برومبت...</sys:String>

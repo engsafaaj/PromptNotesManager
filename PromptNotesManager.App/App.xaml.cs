@@ -53,6 +53,7 @@ public partial class App : Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddSingleton<IToastService, ToastService>();
+        services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IDataExchangeService, DataExchangeService>();
         services.AddSingleton<IStartupService, StartupService>();
         services.AddSingleton<IUpdateService, UpdateService>();

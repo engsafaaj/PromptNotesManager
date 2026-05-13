@@ -12,6 +12,12 @@
              Background="{DynamicResource BackgroundBrush}"
              FontFamily="{DynamicResource AppFontFamily}">
 
+    <!-- Keyboard shortcuts: Ctrl+S to save, Esc to cancel/discard. -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding Key="Escape"                Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -77,21 +83,23 @@
                            Margin="0,8,0,4" />
                 <TextBox Style="{StaticResource TextBox.Default}"
                          Text="{Binding PromptTitle, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                         Height="38" />
+                         MinHeight="44" />
 
-                <!-- Category -->
+                <!-- Category (editable Material combo: pick existing OR type new) -->
                 <TextBlock Style="{StaticResource Text.Muted}"
                            Text="{DynamicResource Editor.Category}"
                            Margin="0,12,0,4" />
-                <ComboBox ItemsSource="{Binding Categories}"
+                <ComboBox Style="{StaticResource Material.ComboBox}"
+                          ItemsSource="{Binding Categories}"
                           SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
-                          FontFamily="{DynamicResource AppFontFamily}"
-                          FontSize="{StaticResource FontSize.BodyLg}"
-                          Height="38"
-                          Padding="10,4">
+                          Text="{Binding CategoryText, UpdateSourceTrigger=LostFocus, Mode=TwoWay}"
+                          IsEditable="True"
+                          IsTextSearchEnabled="True"
+                          StaysOpenOnEdit="True">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding NameAr}" />
+                            <TextBlock Text="{Binding NameAr}"
+                                       VerticalAlignment="Center" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
@@ -102,7 +110,7 @@
                            Margin="0,12,0,4" />
                 <TextBox Style="{StaticResource TextBox.Default}"
                          Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                         Height="38" />
+                         MinHeight="44" />
 
                 <!-- Body -->
                 <Grid Margin="0,12,0,4">
@@ -117,112 +125,47 @@
                                Style="{StaticResource Text.Caption}"
                                Text="{Binding CharCount, StringFormat=N0}" />
                 </Grid>
-                <TextBox Style="{StaticResource TextBox.Default}"
+                <TextBox Style="{StaticResource TextBox.Multiline}"
                          Text="{Binding Body, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         VerticalContentAlignment="Top"
                          MinHeight="160"
-                         MaxHeight="240"
-                         VerticalScrollBarVisibility="Auto" />
+                         MaxHeight="260" />
 
-                <!-- Color picker -->
+                <!-- Color picker (Material-style swatches) -->
                 <TextBlock Style="{StaticResource Text.Muted}"
                            Text="{DynamicResource Editor.NoteColor}"
                            Margin="0,12,0,6" />
-                <ItemsControl ItemsSource="{Binding Colors}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type enums:NoteColor}">
-                            <Button Style="{StaticResource Button.Icon}"
-                                    Width="34" Height="34"
-                                    Margin="0,0,8,0"
-                                    Command="{Binding DataContext.PickColorCommand,
-                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}">
-                                <Border CornerRadius="999"
-                                        Width="22" Height="22"
-                                        BorderThickness="2">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Background"  Value="{DynamicResource NoteYellowBrush}" />
-                                            <Setter Property="BorderBrush" Value="Transparent" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding}" Value="Green">
-                                                    <Setter Property="Background" Value="{DynamicResource NoteGreenBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="Purple">
-                                                    <Setter Property="Background" Value="{DynamicResource NotePurpleBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="Blue">
-                                                    <Setter Property="Background" Value="{DynamicResource NoteBlueBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="Pink">
-                                                    <Setter Property="Background" Value="{DynamicResource NotePinkBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="Orange">
-                                                    <Setter Property="Background" Value="{DynamicResource NoteOrangeBrush}" />
-                                                </DataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Yellow" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Yellow" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Green" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Green" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Purple" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Purple" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Blue" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Blue" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Pink" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Pink" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding}" Value="Orange" />
-                                                        <Condition Binding="{Binding DataContext.SelectedColor,
-                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Orange" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                </Border>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="yellow"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=yellow, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Yellow}" />
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="green"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=green, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Green}" />
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="purple"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=purple, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Purple}" />
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="blue"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=blue, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Blue}" />
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="pink"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=pink, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Pink}" />
+                    <RadioButton Style="{StaticResource ColorSwatch}" GroupName="Swatches"
+                                 Tag="orange"
+                                 IsChecked="{Binding ColorKey, Converter={StaticResource StringEquals}, ConverterParameter=orange, Mode=OneWay}"
+                                 Command="{Binding PickColorCommand}"
+                                 CommandParameter="{x:Static enums:NoteColor.Orange}" />
+                </StackPanel>
 
                 <!-- Favorite / Pin toggles (visible only in Edit mode where the prompt already exists) -->
                 <StackPanel Margin="0,12,0,4"

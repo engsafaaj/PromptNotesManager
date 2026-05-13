@@ -20,6 +20,7 @@ public sealed class PromptEditorViewModel : ViewModelBase
     private readonly ICategoryRepository _categories;
     private readonly INavigationService _navigation;
     private readonly ILocalizationService _localization;
+    private readonly IDialogService _dialog;
 
     private int? _editingId;
     private EditorMode _mode = EditorMode.Add;
@@ -27,6 +28,7 @@ public sealed class PromptEditorViewModel : ViewModelBase
     private string _body = string.Empty;
     private string _tagsText = string.Empty;
     private Category? _selectedCategory;
+    private string _categoryText = string.Empty;
     private string _colorKey = NoteColor.Yellow.ToKey();
     private bool _isFavorite;
     private bool _isPinned;
@@ -35,12 +37,14 @@ public sealed class PromptEditorViewModel : ViewModelBase
         IPromptRepository prompts,
         ICategoryRepository categories,
         INavigationService navigation,
-        ILocalizationService localization)
+        ILocalizationService localization,
+        IDialogService dialog)
     {
         _prompts = prompts;
         _categories = categories;
         _navigation = navigation;
         _localization = localization;
+        _dialog = dialog;
 
         Colors = new ObservableCollection<NoteColor>(Enum.GetValues<NoteColor>());
 
@@ -97,7 +101,35 @@ public sealed class PromptEditorViewModel : ViewModelBase
     public Category? SelectedCategory
     {
         get => _selectedCategory;
-        set => SetProperty(ref _selectedCategory, value);
+        set
+        {
+            if (SetProperty(ref _selectedCategory, value) && value is not null)
+                _categoryText = _localization.CurrentLanguage == AppLanguage.Arabic
+                    ? value.NameAr
+                    : value.NameEn;
+            OnPropertyChanged(nameof(CategoryText));
+        }
+    }
+
+    public string CategoryText
+    {
+        get => _categoryText;
+        set
+        {
+            if (SetProperty(ref _categoryText, value ?? string.Empty))
+            {
+                // Match against existing category names so SelectedCategory stays
+                // in sync when the user types instead of picking from the popup.
+                var match = Categories.FirstOrDefault(c =>
+                    string.Equals(c.NameAr.Trim(), value?.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(c.NameEn.Trim(), value?.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (match is not null && _selectedCategory != match)
+                {
+                    _selectedCategory = match;
+                    OnPropertyChanged(nameof(SelectedCategory));
+                }
+            }
+        }
     }
 
     public string ColorKey
@@ -164,6 +196,14 @@ public sealed class PromptEditorViewModel : ViewModelBase
                 IsPinned = false;
             }
 
+            // Keep the editable ComboBox text in sync with the resolved category.
+            _categoryText = SelectedCategory is null
+                ? string.Empty
+                : (_localization.CurrentLanguage == AppLanguage.Arabic
+                    ? SelectedCategory.NameAr
+                    : SelectedCategory.NameEn);
+            OnPropertyChanged(nameof(CategoryText));
+
             Title = _localization.Get(IsEditMode ? "Editor.EditTitle" : "Editor.AddTitle");
             OnPropertyChanged(nameof(IsEditMode));
         }
@@ -198,6 +238,22 @@ public sealed class PromptEditorViewModel : ViewModelBase
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
+            // Resolve the category: if the user typed a name that doesn't match
+            // any existing entry, create it on the fly so the prompt persists
+            // with a real CategoryId rather than silently dropping the choice.
+            int? categoryId = SelectedCategory?.Id;
+            var typed = (_categoryText ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(typed) &&
+                (SelectedCategory is null ||
+                 (!string.Equals(SelectedCategory.NameAr, typed, StringComparison.OrdinalIgnoreCase) &&
+                  !string.Equals(SelectedCategory.NameEn, typed, StringComparison.OrdinalIgnoreCase))))
+            {
+                var created = await _categories.GetOrCreateAsync(typed);
+                categoryId = created.Id;
+                SelectedCategory = created;
+                if (!Categories.Any(c => c.Id == created.Id)) Categories.Add(created);
+            }
+
             if (IsEditMode && _editingId is int id)
             {
                 var existing = await _prompts.GetByIdAsync(id);
@@ -205,7 +261,7 @@ public sealed class PromptEditorViewModel : ViewModelBase
 
                 existing.Title = PromptTitle.Trim();
                 existing.Body = Body;
-                existing.CategoryId = SelectedCategory?.Id;
+                existing.CategoryId = categoryId;
                 existing.ColorKey = ColorKey;
                 existing.IsFavorite = IsFavorite;
                 existing.IsPinned = IsPinned;
@@ -218,7 +274,7 @@ public sealed class PromptEditorViewModel : ViewModelBase
                 {
                     Title = PromptTitle.Trim(),
                     Body = Body,
-                    CategoryId = SelectedCategory?.Id,
+                    CategoryId = categoryId,
                     ColorKey = ColorKey,
                     IsFavorite = IsFavorite,
                     IsPinned = IsPinned
@@ -230,7 +286,13 @@ public sealed class PromptEditorViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            await _dialog.ShowAsync(new DialogRequest
+            {
+                Title = _localization.Get("Common.Error"),
+                Message = ex.Message,
+                PrimaryButton = _localization.Get("Common.OK"),
+                Kind = DialogKind.Error
+            });
         }
         finally
         {

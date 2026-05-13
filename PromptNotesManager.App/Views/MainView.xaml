@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:PromptNotesManager.ViewModels"
+             xmlns:beh="clr-namespace:PromptNotesManager.Behaviors"
              mc:Ignorable="d"
              d:DesignWidth="420"
              d:DesignHeight="780"
@@ -42,25 +43,31 @@
                        VerticalAlignment="Center" />
         </Grid>
 
-        <!-- Row 1: Search box -->
+        <!-- Row 1: Search box. Padding leaves room for the leading icon
+             AND the trailing edge so RTL/LTR both render without cropping. -->
         <Grid Grid.Row="1" Margin="14,8,14,8">
             <TextBox x:Name="SearchBox"
                      Style="{StaticResource TextBox.Default}"
                      Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                     Height="38"
-                     Padding="36,8,12,8" />
-            <Path Style="{StaticResource IconPath}"
-                  Data="{StaticResource Icon.Search}"
+                     MinHeight="44"
+                     Padding="40,10,40,10" />
+            <Path Data="{StaticResource Icon.Search}"
                   Width="16" Height="16"
+                  Stretch="Uniform"
                   HorizontalAlignment="Left"
                   VerticalAlignment="Center"
-                  Margin="12,0,0,0"
+                  Margin="14,0,0,0"
                   Stroke="{DynamicResource MutedTextBrush}"
+                  StrokeThickness="2"
+                  StrokeLineJoin="Round"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"
                   IsHitTestVisible="False" />
             <TextBlock x:Name="SearchPlaceholder"
                        Text="{DynamicResource Main.SearchPlaceholder}"
-                       Margin="36,0,12,0"
+                       Margin="40,0,40,0"
                        VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
                        IsHitTestVisible="False">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Muted}">
@@ -152,7 +159,10 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             <Border Style="{StaticResource PromptCard}"
-                                    Tag="{Binding ColorKey}">
+                                    Tag="{Binding ColorKey}"
+                                    beh:Swipe.Command="{Binding DataContext.DeletePromptCommand,
+                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    beh:Swipe.CommandParameter="{Binding}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

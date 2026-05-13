@@ -39,6 +39,44 @@ public sealed class CategoryRepository : ICategoryRepository
         return await reader.ReadAsync(ct).ConfigureAwait(false) ? Map(reader) : null;
     }
 
+    public async Task<Category> GetOrCreateAsync(string name, CancellationToken ct = default)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            throw new ArgumentException("Category name cannot be empty.", nameof(name));
+
+        await using var conn = _factory.Create();
+        await conn.OpenAsync(ct).ConfigureAwait(false);
+
+        // Case-insensitive match against either localised name.
+        await using (var find = conn.CreateCommand())
+        {
+            find.CommandText =
+                "SELECT Id, NameAr, NameEn, IconKey, SortOrder FROM Categories " +
+                "WHERE NameAr = $n COLLATE NOCASE OR NameEn = $n COLLATE NOCASE LIMIT 1;";
+            find.Parameters.AddWithValue("$n", trimmed);
+            await using var rdr = await find.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (await rdr.ReadAsync(ct).ConfigureAwait(false)) return Map(rdr);
+        }
+
+        await using var insert = conn.CreateCommand();
+        insert.CommandText =
+            "INSERT INTO Categories (NameAr, NameEn, IconKey, SortOrder) " +
+            "VALUES ($ar, $en, NULL, (SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM Categories));" +
+            "SELECT last_insert_rowid();";
+        insert.Parameters.AddWithValue("$ar", trimmed);
+        insert.Parameters.AddWithValue("$en", trimmed);
+        var idObj = await insert.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        var id = idObj is long l ? (int)l : Convert.ToInt32(idObj);
+        return new Category
+        {
+            Id = id,
+            NameAr = trimmed,
+            NameEn = trimmed,
+            SortOrder = 0
+        };
+    }
+
     private static Category Map(Microsoft.Data.Sqlite.SqliteDataReader r) => new()
     {
         Id        = r.GetInt32(0),

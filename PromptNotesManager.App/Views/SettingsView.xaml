@@ -55,19 +55,15 @@
                         Padding="12,8"
                         Margin="0,0,0,12">
                     <StackPanel>
-                        <RadioButton Content="{DynamicResource Settings.Theme.Light}"
+                        <RadioButton Style="{StaticResource Material.RadioButton}"
+                                     Content="{DynamicResource Settings.Theme.Light}"
                                      GroupName="ThemeGroup"
                                      IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
-                                     FontFamily="{DynamicResource AppFontFamily}"
-                                     FontSize="{StaticResource FontSize.BodyLg}"
-                                     Foreground="{DynamicResource TextBrush}"
                                      Margin="0,6" />
-                        <RadioButton Content="{DynamicResource Settings.Theme.Dark}"
+                        <RadioButton Style="{StaticResource Material.RadioButton}"
+                                     Content="{DynamicResource Settings.Theme.Dark}"
                                      GroupName="ThemeGroup"
                                      IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
-                                     FontFamily="{DynamicResource AppFontFamily}"
-                                     FontSize="{StaticResource FontSize.BodyLg}"
-                                     Foreground="{DynamicResource TextBrush}"
                                      Margin="0,6" />
                     </StackPanel>
                 </Border>
@@ -83,19 +79,15 @@
                         Padding="12,8"
                         Margin="0,0,0,12">
                     <StackPanel>
-                        <RadioButton Content="{DynamicResource Settings.Language.Arabic}"
+                        <RadioButton Style="{StaticResource Material.RadioButton}"
+                                     Content="{DynamicResource Settings.Language.Arabic}"
                                      GroupName="LangGroup"
                                      IsChecked="{Binding IsArabic, Mode=TwoWay}"
-                                     FontFamily="{DynamicResource AppFontFamily}"
-                                     FontSize="{StaticResource FontSize.BodyLg}"
-                                     Foreground="{DynamicResource TextBrush}"
                                      Margin="0,6" />
-                        <RadioButton Content="{DynamicResource Settings.Language.English}"
+                        <RadioButton Style="{StaticResource Material.RadioButton}"
+                                     Content="{DynamicResource Settings.Language.English}"
                                      GroupName="LangGroup"
                                      IsChecked="{Binding IsEnglish, Mode=TwoWay}"
-                                     FontFamily="{DynamicResource AppFontFamily}"
-                                     FontSize="{StaticResource FontSize.BodyLg}"
-                                     Foreground="{DynamicResource TextBrush}"
                                      Margin="0,6" />
                     </StackPanel>
                 </Border>

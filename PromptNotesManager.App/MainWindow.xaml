@@ -12,13 +12,16 @@
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         WindowStartupLocation="CenterScreen"
-        Width="420" Height="780"
-        MinWidth="390" MinHeight="680"
+        Width="420" Height="720"
+        MinWidth="380" MinHeight="560"
         MaxWidth="520" MaxHeight="900">
 
     <Grid>
         <!-- Whatever the NavigationService is rendering right now. -->
         <ContentControl Content="{Binding CurrentView}" />
+
+        <!-- In-app modal dialog overlay (replaces Windows MessageBoxes). -->
+        <controls:DialogHost />
 
         <!-- Toast overlay sits above all views and absorbs no hit-tests. -->
         <controls:ToastHost />

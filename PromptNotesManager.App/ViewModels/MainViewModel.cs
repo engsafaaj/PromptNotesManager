@@ -13,6 +13,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ILocalizationService _localization;
     private readonly INavigationService _navigation;
     private readonly IToastService _toast;
+    private readonly IDialogService _dialog;
 
     private CategoryChipViewModel? _selectedChip;
     private string _searchQuery = string.Empty;
@@ -22,13 +23,15 @@ public sealed class MainViewModel : ViewModelBase
         ICategoryRepository categories,
         ILocalizationService localization,
         INavigationService navigation,
-        IToastService toast)
+        IToastService toast,
+        IDialogService dialog)
     {
         _prompts = prompts;
         _categories = categories;
         _localization = localization;
         _navigation = navigation;
         _toast = toast;
+        _dialog = dialog;
 
         SelectChipCommand    = new RelayCommand<CategoryChipViewModel>(SelectChip);
         AddPromptCommand     = new RelayCommand(() => _navigation.NavigateTo<PromptEditorViewModel>());
@@ -39,6 +42,7 @@ public sealed class MainViewModel : ViewModelBase
         CopyPromptCommand     = new RelayCommand<Prompt>(p => _ = CopyAsync(p));
         ToggleFavoriteCommand = new RelayCommand<Prompt>(p => _ = ToggleFavoriteAsync(p));
         TogglePinCommand      = new RelayCommand<Prompt>(p => _ = TogglePinAsync(p));
+        DeletePromptCommand   = new RelayCommand<Prompt>(p => _ = DeletePromptAsync(p));
         OpenSettingsCommand   = new RelayCommand(() => _navigation.NavigateTo<SettingsViewModel>());
 
         _localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
@@ -76,6 +80,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand<Prompt> CopyPromptCommand { get; }
     public RelayCommand<Prompt> ToggleFavoriteCommand { get; }
     public RelayCommand<Prompt> TogglePinCommand { get; }
+    public RelayCommand<Prompt> DeletePromptCommand { get; }
     public RelayCommand OpenSettingsCommand { get; }
 
     public override async Task InitializeAsync(object? parameter = null)
@@ -191,5 +196,28 @@ public sealed class MainViewModel : ViewModelBase
     {
         if (_navigation.CurrentView == this && Chips.Count > 0)
             await ReloadPromptsAsync();
+    }
+
+    private async Task DeletePromptAsync(Prompt? p)
+    {
+        if (p is null) return;
+        var confirm = await _dialog.ShowAsync(new DialogRequest
+        {
+            Title = _localization.Get("Details.DeleteConfirmTitle"),
+            Message = _localization.Get("Details.DeleteConfirmBody"),
+            PrimaryButton = _localization.Get("Common.Delete"),
+            SecondaryButton = _localization.Get("Common.Cancel"),
+            Kind = DialogKind.Warning,
+            IsDestructive = true
+        });
+        if (!confirm)
+        {
+            // User cancelled — make sure the swiped-away card returns to the list.
+            await ReloadPromptsAsync();
+            return;
+        }
+        await _prompts.SoftDeleteAsync(p.Id);
+        Prompts.Remove(p);
+        OnPropertyChanged(nameof(IsEmpty));
     }
 }

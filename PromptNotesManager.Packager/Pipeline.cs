@@ -5,9 +5,8 @@ using System.Xml.Linq;
 namespace PromptNotesManager.Packager;
 
 /// <summary>
-/// Orchestrates a single build → pack → publish run. Stays free of any
-/// secrets: <c>vpk</c> writes local files only, and <c>gh</c> uses the
-/// developer's own login (gh auth login OR Git Credential Manager).
+/// Orchestrates a single build → Velopack pack run. All output is local —
+/// no GitHub credentials or network calls.
 /// </summary>
 public sealed class Pipeline
 {
@@ -15,9 +14,34 @@ public sealed class Pipeline
 
     public string RepoRoot { get; }
     public string AppCsproj => Path.Combine(RepoRoot, "PromptNotesManager.App", "PromptNotesManager.App.csproj");
+    public string AppIcon => Path.Combine(RepoRoot, "PromptNotesManager.App", "Assets", "Logo.ico");
     public string ArtifactsRoot => Path.Combine(RepoRoot, "artifacts");
     public string PublishDir => Path.Combine(ArtifactsRoot, "publish");
     public string ReleasesDir => Path.Combine(ArtifactsRoot, "releases");
+
+    /// <summary>
+    /// Wipe a previous build's output so stale files never end up in the new
+    /// Velopack package. We only touch our own artifacts/* subdirectories.
+    /// </summary>
+    public void CleanArtifacts()
+    {
+        foreach (var dir in new[] { PublishDir, ReleasesDir })
+        {
+            if (!Directory.Exists(dir)) continue;
+            var di = new DirectoryInfo(dir);
+            foreach (var file in di.EnumerateFiles())
+            {
+                try { file.Delete(); }
+                catch (Exception ex) { OnLine?.Invoke($"  ! could not delete {file.Name}: {ex.Message}"); }
+            }
+            foreach (var sub in di.EnumerateDirectories())
+            {
+                try { sub.Delete(recursive: true); }
+                catch (Exception ex) { OnLine?.Invoke($"  ! could not delete {sub.Name}/: {ex.Message}"); }
+            }
+            OnLine?.Invoke($"  cleaned {dir}");
+        }
+    }
 
     public Action<string>? OnLine;
 
@@ -69,34 +93,9 @@ public sealed class Pipeline
             $"-e PromptNotesManager.App.exe " +
             $"-o \"{ReleasesDir}\" " +
             $"--channel {s.Channel}";
+        if (File.Exists(AppIcon))
+            args += $" -i \"{AppIcon}\"";
         return await RunAsync("vpk", args, RepoRoot, ct);
-    }
-
-    public async Task<StepResult> RunGhReleaseAsync(PackagerSettings s, string version, string notes, CancellationToken ct = default)
-    {
-        var notesFile = Path.Combine(ArtifactsRoot, $"release-notes-v{version}.md");
-        await File.WriteAllTextAsync(notesFile, string.IsNullOrWhiteSpace(notes) ? $"Release v{version}" : notes, ct);
-
-        var pattern = Path.Combine(ReleasesDir, "*");
-        var args =
-            $"release create v{version} \"{pattern}\" " +
-            $"--repo {s.Owner}/{s.Repository} " +
-            $"--title \"Prompt Notes Manager v{version}\" " +
-            $"--notes-file \"{notesFile}\"";
-        return await RunAsync("gh", args, RepoRoot, ct);
-    }
-
-    public async Task<StepResult> CheckToolsAsync(CancellationToken ct = default)
-    {
-        var dotnet = await RunAsync("dotnet", "--version", RepoRoot, ct);
-        var vpk    = await RunAsync("vpk", "--help", RepoRoot, ct);
-        var gh     = await RunAsync("gh", "--version", RepoRoot, ct);
-
-        var ok = dotnet.ExitCode == 0 && vpk.ExitCode == 0 && gh.ExitCode == 0;
-        return new StepResult(ok ? 0 : 1,
-            "dotnet: " + (dotnet.ExitCode == 0 ? "OK" : "MISSING") + "\n" +
-            "vpk:    " + (vpk.ExitCode == 0    ? "OK" : "MISSING — install via: dotnet tool install -g vpk") + "\n" +
-            "gh:     " + (gh.ExitCode == 0     ? "OK" : "MISSING — install GitHub CLI from https://cli.github.com/"));
     }
 
     public IEnumerable<FileInfo> EnumerateReleaseAssets()

@@ -18,11 +18,7 @@ public partial class MainWindow : Window
         _pipeline = new Pipeline(FindRepoRoot());
         _pipeline.OnLine = AppendLog;
 
-        OwnerBox.Text         = _settings.Owner;
-        RepoBox.Text          = _settings.Repository;
-        PackageIdBox.Text     = _settings.PackageId;
-        RuntimeBox.Text       = _settings.Runtime;
-        ChannelBox.Text       = _settings.Channel;
+        PackageIdBox.Text = _settings.PackageId;
         SelectComboItem(RuntimeBox, _settings.Runtime);
         SelectComboItem(ChannelBox, _settings.Channel);
 
@@ -35,13 +31,11 @@ public partial class MainWindow : Window
 
         AppendLog($"Repository root: {_pipeline.RepoRoot}");
         AppendLog($"Artifacts:       {_pipeline.ArtifactsRoot}");
-        AppendLog("Ready. Run \"Check tools\" first if this is your first time.");
+        AppendLog("Ready.");
     }
 
     private string FindRepoRoot()
     {
-        // Walk up from the running exe until we find the .slnx — the
-        // packager works on its parent repo, not on its own bin folder.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
@@ -63,6 +57,7 @@ public partial class MainWindow : Window
                 return;
             }
         }
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
     }
 
     private string SelectedCombo(ComboBox combo) =>
@@ -88,11 +83,9 @@ public partial class MainWindow : Window
 
     private void PersistFormToSettings()
     {
-        _settings.Owner         = OwnerBox.Text.Trim();
-        _settings.Repository    = RepoBox.Text.Trim();
-        _settings.PackageId     = PackageIdBox.Text.Trim();
-        _settings.Runtime       = SelectedCombo(RuntimeBox);
-        _settings.Channel       = SelectedCombo(ChannelBox);
+        _settings.PackageId = PackageIdBox.Text.Trim();
+        _settings.Runtime   = SelectedCombo(RuntimeBox);
+        _settings.Channel   = SelectedCombo(ChannelBox);
         _settings.Save();
     }
 
@@ -109,73 +102,48 @@ public partial class MainWindow : Window
 
     // ---------------- Button handlers ----------------
 
+    /// <summary>
+    /// One-click bump: increment the patch number against whatever is
+    /// currently in the App csproj, write it back, and reflect it in the UI.
+    /// </summary>
     private void OnBumpVersionClick(object sender, RoutedEventArgs e)
     {
         try
         {
-            var newVersion = NewVersionBox.Text.Trim();
-            if (string.IsNullOrEmpty(newVersion))
-            {
-                AppendLog("New version is empty — nothing to apply.");
-                return;
-            }
-            _pipeline.WriteVersion(newVersion);
-            CurrentVersionBox.Text = newVersion;
-            AppendLog($"Updated <Version> in App csproj to {newVersion}.");
+            var current  = _pipeline.ReadCurrentVersion();
+            var bumped   = BumpPatch(current);
+            _pipeline.WriteVersion(bumped);
+
+            CurrentVersionBox.Text = bumped;
+            NewVersionBox.Text     = BumpPatch(bumped);
+
+            AppendLog($"Bumped version: {current} → {bumped}");
         }
         catch (Exception ex)
         {
-            AppendLog($"FAILED to write version: {ex.Message}");
+            AppendLog($"FAILED to bump version: {ex.Message}");
         }
     }
 
-    private async void OnCheckToolsClick(object sender, RoutedEventArgs e)
+    private async void OnBuildClick(object sender, RoutedEventArgs e)
     {
-        CheckToolsButton.IsEnabled = false;
-        try
-        {
-            var r = await _pipeline.CheckToolsAsync();
-            AppendLog(r.Log);
-            AppendLog(r.ExitCode == 0 ? "All tools detected." : "Some tools are missing — see above.");
-        }
-        finally
-        {
-            CheckToolsButton.IsEnabled = true;
-        }
-    }
-
-    private void OnOpenReleasesClick(object sender, RoutedEventArgs e)
-    {
-        var path = _pipeline.ReleasesDir;
-        Directory.CreateDirectory(path);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
-    }
-
-    private void OnOpenGithubClick(object sender, RoutedEventArgs e)
-    {
-        var owner = OwnerBox.Text.Trim();
-        var repo  = RepoBox.Text.Trim();
-        var ver   = NewVersionBox.Text.Trim();
-        var url   = $"https://github.com/{owner}/{repo}/releases/tag/v{ver}";
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-    }
-
-    private async void OnPublishClick(object sender, RoutedEventArgs e)
-    {
-        PublishButton.IsEnabled = false;
+        BuildButton.IsEnabled       = false;
+        BumpVersionButton.IsEnabled = false;
         try
         {
             PersistFormToSettings();
-            var version = NewVersionBox.Text.Trim();
-            if (string.IsNullOrEmpty(version))
-            {
-                AppendLog("New version is empty — aborting.");
-                return;
-            }
 
-            AppendLog($"=== Stamping version {version} into App csproj ===");
+            // Use whatever version the user typed; if empty, fall back to csproj.
+            var version = NewVersionBox.Text.Trim();
+            if (string.IsNullOrEmpty(version)) version = _pipeline.ReadCurrentVersion();
+
+            // Make sure the csproj reflects the version we're about to ship.
             _pipeline.WriteVersion(version);
             CurrentVersionBox.Text = version;
+
+            AppendLog("=== cleaning previous artifacts ===");
+            _pipeline.CleanArtifacts();
+            RefreshAssets();
 
             AppendLog($"=== dotnet publish ({_settings.Configuration} / {_settings.Runtime}) ===");
             var publish = await _pipeline.RunPublishAsync(_settings);
@@ -184,20 +152,9 @@ public partial class MainWindow : Window
             AppendLog("=== vpk pack ===");
             var pack = await _pipeline.RunPackAsync(_settings, version);
             if (pack.ExitCode != 0) { AppendLog("vpk pack failed — stopping."); return; }
+
             RefreshAssets();
-
-            AppendLog($"=== gh release create v{version} ===");
-            var notes = NotesBox.Text;
-            var gh    = await _pipeline.RunGhReleaseAsync(_settings, version, notes);
-            if (gh.ExitCode != 0)
-            {
-                AppendLog("gh release failed — release files remain in ./artifacts/releases/. " +
-                          "You can upload them manually if needed.");
-                return;
-            }
-
-            AppendLog("=== DONE ===");
-            AppendLog($"GitHub release v{version} published to {_settings.Owner}/{_settings.Repository}.");
+            AppendLog($"=== DONE — Velopack v{version} written to {_pipeline.ReleasesDir} ===");
         }
         catch (Exception ex)
         {
@@ -205,8 +162,16 @@ public partial class MainWindow : Window
         }
         finally
         {
-            PublishButton.IsEnabled = true;
+            BuildButton.IsEnabled       = true;
+            BumpVersionButton.IsEnabled = true;
         }
+    }
+
+    private void OnOpenReleasesClick(object sender, RoutedEventArgs e)
+    {
+        var path = _pipeline.ReleasesDir;
+        Directory.CreateDirectory(path);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
     }
 
     public sealed record ReleaseAsset(FileInfo File)

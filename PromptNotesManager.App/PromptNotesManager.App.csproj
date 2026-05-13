@@ -1,5 +1,5 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -11,11 +11,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>PromptNotesManager</RootNamespace>
     <AssemblyName>PromptNotesManager.App</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.4</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <ApplicationIcon>Assets\Logo.ico</ApplicationIcon>
   </PropertyGroup>
-
   <!-- WinForms namespaces would otherwise be added to ImplicitUsings and
        collide with WPF's UserControl / Application / etc. WinForms types
        are still usable in code via fully-qualified names. -->
@@ -23,7 +22,6 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>
-
   <ItemGroup>
     <Resource Include="Assets\Logo.png" />
     <Resource Include="Assets\Fonts\Tajawal\Tajawal-ExtraLight.ttf" />
@@ -37,15 +35,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Velopack" Version="0.0.942" />
   </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\PromptNotesManager.Core\PromptNotesManager.Core.csproj" />
     <ProjectReference Include="..\PromptNotesManager.Data\PromptNotesManager.Data.csproj" />
   </ItemGroup>
-
 </Project>

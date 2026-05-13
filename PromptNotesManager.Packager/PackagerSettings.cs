@@ -6,8 +6,6 @@ namespace PromptNotesManager.Packager;
 
 public sealed class PackagerSettings
 {
-    public string Owner { get; set; } = "engsafaaj";
-    public string Repository { get; set; } = "PromptNotesManager";
     public string Runtime { get; set; } = "win-x64";
     public string Configuration { get; set; } = "Release";
     public string Channel { get; set; } = "stable";

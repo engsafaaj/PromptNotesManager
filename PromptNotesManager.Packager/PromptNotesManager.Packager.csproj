@@ -13,4 +13,10 @@
     <ApplicationIcon>..\PromptNotesManager.App\Assets\Logo.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Embed the shared app icon so the Packager window can show it without
+         relying on a path that only exists in a source checkout. -->
+    <Resource Include="..\PromptNotesManager.App\Assets\Logo.ico" Link="Assets\Logo.ico" />
+  </ItemGroup>
+
 </Project>
